@@ -49,10 +49,13 @@ public final class ImageResourcesSection {
 
         while (resourcesReader.getPosition() < resourcesEnd) {
             UnknownResource resource = UnknownResource.load(resourcesReader, resourcesEnd);
-            if (resource == null) {
-                break;
-            }
             resourcesList.add(resource);
+        }
+
+        if (resourcesReader.getPosition() != resourcesEnd) {
+            throw new PsdLoadException(String.format(
+                    "Malformed Image Resources section: incomplete block at offset %d.",
+                    resourcesReader.getPosition()));
         }
 
         return new ImageResourcesSection(rawData, resourcesList.toArray(new UnknownResource[0]));
