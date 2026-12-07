@@ -38,6 +38,8 @@ public final class Program {
                         image.save(outputStream);
                         Files.write(Paths.get(outputPath), outputStream.toByteArray());
                     }
+                } catch (org.aspose.psd.coreexceptions.PsdLoadException e) {
+                    System.out.println("Error loading image: " + e.getMessage());
                 }
             }
             System.out.println("SavedThroughStream: " + outputPath);
