@@ -6,7 +6,7 @@ title: "Aspose.PSD FOSS for Java 26.11 - Release Notes"
 description: "Aspose.PSD FOSS for Java 26.11 - Release Notes – the latest updates and examples."
 ---
 
-This page contains release notes for [Aspose.PSD FOSS for Java 26.11](https://search.maven.org/artifact/org.aspose.psd/aspose-psd-foss-java)
+This page contains release notes for [Aspose.PSD FOSS for Java 26.11](https://central.sonatype.com/artifact/org.aspose/aspose-psd-foss)
 
 # Release Aspose.PSD FOSS for Java 26.11
 
