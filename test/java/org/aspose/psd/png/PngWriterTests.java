@@ -1,9 +1,7 @@
 package org.aspose.psd.png;
 
 import org.aspose.psd.Image;
-import org.aspose.psd.ImageOptions.PngOptions;
 import org.aspose.psd.PngOptions;
-import org.aspose.psd.PsdTestFixtureBase;
 import org.aspose.psd.Rectangle;
 import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.junit.jupiter.api.Test;
@@ -13,7 +11,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InvalidDataException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;

@@ -10,10 +10,9 @@ import java.util.Base64;
 import java.util.UUID;
 
 import org.aspose.psd.*;
-import org.aspose.psd.ImageOptions.PngOptions;
 import org.aspose.psd.PngOptions;
-import org.aspose.psd.PsdHeader;
 import org.aspose.psd.helpers.PsdTestFixtureBase;
+import org.aspose.psd.sections.PsdHeader;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,7 +20,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-public final class CompositeValidationTests extends org.aspose.psd.PsdTestFixtureBase {
+public final class CompositeValidationTests extends PsdTestFixtureBase {
     // The hdrt and hdra blocks from Color Mode Data of a 1x1 RGB32 PSD saved by Photoshop 2025.
     private static final String RGB32_COLOR_MODE_DATA_BASE64 =
             "aGRydAAAAAM+a4UfAAAAAgAAAAcATABpAG4AZQBhAHIAAAACAAIAAAAAAP8A/wEBAAAAAAAAAABBgAAA"

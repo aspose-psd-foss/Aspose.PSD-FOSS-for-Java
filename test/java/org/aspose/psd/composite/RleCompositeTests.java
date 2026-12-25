@@ -6,6 +6,7 @@ import org.aspose.psd.PsdTestFixtureBase;
 import org.aspose.psd.composite.CompositeFixtureTests;
 import org.aspose.psd.composite.RleCompositeReader;
 import org.aspose.psd.coreexceptions.PsdLoadException;
+import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.sections.PsdHeader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

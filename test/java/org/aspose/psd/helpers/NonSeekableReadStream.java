@@ -1,4 +1,4 @@
-package org.aspose.psd;
+package org.aspose.psd.helpers;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;

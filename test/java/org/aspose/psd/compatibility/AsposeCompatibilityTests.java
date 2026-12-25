@@ -1,7 +1,7 @@
 package org.aspose.psd.compatibility;
 
 import org.aspose.psd.*;
-import org.aspose.psd.PsdTestFixtureBase;
+import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.layers.*;
 import org.junit.jupiter.api.Test;
 

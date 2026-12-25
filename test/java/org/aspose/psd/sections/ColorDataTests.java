@@ -3,7 +3,7 @@ package org.aspose.psd.sections;
 import org.aspose.psd.BigEndianReader;
 import org.aspose.psd.ColorModes;
 import org.aspose.psd.PsdImage;
-import org.aspose.psd.PsdTestFixtureBase;
+import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.resources.IndexedColorPalette;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;

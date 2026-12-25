@@ -1,5 +1,7 @@
-package org.aspose.psd;
+package org.aspose.psd.documents;
 
+import org.aspose.psd.PsdImage;
+import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.layers.Layer;
 import org.aspose.psd.resources.PsdResourceInfo;
 import org.aspose.psd.resources.PsdResourceKind;

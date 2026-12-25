@@ -1,4 +1,4 @@
-package org.aspose.psd;
+package org.aspose.psd.helpers;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import org.aspose.psd.*;
 import org.aspose.psd.coreexceptions.PsdSaveException;
 import org.aspose.psd.resources.ImageResourceIds;
 import org.junit.jupiter.api.Assertions;

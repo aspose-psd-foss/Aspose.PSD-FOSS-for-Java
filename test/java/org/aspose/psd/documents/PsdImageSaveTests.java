@@ -1,7 +1,7 @@
-package org.aspose.psd;
+package org.aspose.psd.documents;
 
-import org.aspose.psd.PsdTestFixtureBase;
 import org.aspose.psd.PsdImage;
+import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;

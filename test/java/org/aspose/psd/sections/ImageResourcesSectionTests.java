@@ -1,9 +1,10 @@
 package org.aspose.psd.sections;
 
+import org.aspose.psd.BigEndianBitConverter;
 import org.aspose.psd.BigEndianReader;
 import org.aspose.psd.PsdImage;
-import org.aspose.psd.PsdTestFixtureBase;
 import org.aspose.psd.coreexceptions.PsdLoadException;
+import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.resources.ImageResourceIds;
 import org.aspose.psd.resources.PsdResourceKind;
 import org.aspose.psd.resources.UnknownResource;

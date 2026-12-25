@@ -4,6 +4,7 @@ import org.aspose.psd.Image;
 import org.aspose.psd.PsdImage;
 import org.aspose.psd.RawCompositeReader;
 import org.aspose.psd.Rectangle;
+import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.sections.PsdHeader;
 import org.aspose.psd.CompressionMethod;
 import org.junit.jupiter.api.Assertions;

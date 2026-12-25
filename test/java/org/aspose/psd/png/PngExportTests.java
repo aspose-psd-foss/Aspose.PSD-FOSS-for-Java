@@ -1,3 +1,5 @@
+package org.aspose.psd.png;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -9,7 +11,6 @@ import java.util.Arrays;
 import java.util.stream.Stream;
 
 import org.aspose.psd.Image;
-import org.aspose.psd.ImageOptions.PngOptions;
 import org.aspose.psd.PsdImage;
 import org.aspose.psd.Rectangle;
 import org.aspose.psd.composite.CompositeFixtureTests;
@@ -19,8 +20,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.stbimage.ColorComponents;
-import org.stbimage.ImageResult;
 
 import static org.junit.jupiter.api.Assertions.*;
 
