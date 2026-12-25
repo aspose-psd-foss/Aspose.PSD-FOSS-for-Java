@@ -1,15 +1,15 @@
-package samples.streams;
+package java.samples.streams;
 
 import org.aspose.psd.Image;
 import org.aspose.psd.PsdImage;
-import samples.common.SamplePathHelper;
-import samples.common.SampleOutputHelper;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.samples.common.SampleOutputHelper;
+import java.samples.common.SamplePathHelper;
 
 /**
  * Demonstrates loading a PSD/PSB from a stream and saving it to another stream.

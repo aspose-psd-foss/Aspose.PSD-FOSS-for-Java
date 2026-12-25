@@ -1,8 +1,7 @@
-package org.aspose.psd.test.composite;
+package org.aspose.psd.composite;
 
 import org.aspose.psd.*;
 import org.aspose.psd.PngOptions;
-import org.aspose.psd.PsdTestFixtureBase;
 import org.aspose.psd.composite.CompositeFixtureTests;
 import org.aspose.psd.composite.RleCompositeReader;
 import org.aspose.psd.coreexceptions.PsdLoadException;

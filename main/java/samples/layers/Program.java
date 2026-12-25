@@ -1,11 +1,11 @@
-package samples.layers;
+package java.samples.layers;
 
 import org.aspose.psd.Image;
 import org.aspose.psd.PsdImage;
 import org.aspose.psd.layers.Layer;
 import org.aspose.psd.layers.BlendMode;
-import samples.common.SamplePathHelper;
-import samples.common.SampleOutputHelper;
+
+import java.samples.common.SamplePathHelper;
 
 /**
  * Demonstrates loading a PSD/PSB file and printing supported layer metadata.

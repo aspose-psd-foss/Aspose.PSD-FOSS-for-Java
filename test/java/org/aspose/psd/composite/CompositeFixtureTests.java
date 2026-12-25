@@ -1,9 +1,7 @@
 package org.aspose.psd.composite;
 import org.aspose.psd.Image;
 import org.aspose.psd.PsdImage;
-import org.aspose.psd.PsdHeader;
 import org.aspose.psd.CompressionMethod;
-import org.aspose.psd.PsdTestFixtureBase;
 import org.aspose.psd.sections.ImageDataKind;
 import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.sections.PsdHeader;

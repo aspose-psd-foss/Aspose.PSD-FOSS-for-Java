@@ -1,51 +1,82 @@
 package org.aspose.psd.png;
 
-import org.aspose.psd.PsdImage;
-import java.io.OutputStream;
+import org.aspose.psd.*;
+
 import java.io.IOException;
+import java.io.OutputStream;
 
 /**
- * Writes a PNG image composed from a {@link PsdImage}.
- * This version uses a simple row buffer without external composite readers.
+ * Exports a rectangular area of the saved RGB8 composite without rendering layers.
  */
-public class PngCompositeWriter {
+public final class PngCompositeWriter {
+    private final PsdImage image;
+    private final RleCompositeReader rle;
+    private final Rectangle area;
+    private final byte[] row;
+
     /**
-     * Writes the composite image data of the specified {@link PsdImage} to a PNG stream.
+     * Checks the PNG row length, validates the entire saved composite and allocates
+     * a reusable buffer for one source row. No output is written during these checks.
      *
-     * @param image  the source PSD image
-     * @param stream the destination output stream
-     * @throws IOException if an I/O error occurs
+     * @param image The PSD or PSB containing the saved composite.
+     * @param area  The requested area with positive dimensions.
      */
-    public static void write(PsdImage image, OutputStream stream) throws IOException {
-        if (image == null) {
-            throw new IllegalArgumentException("image must not be null");
-        }
-        if (stream == null) {
-            throw new IllegalArgumentException("stream must not be null");
+    public PngCompositeWriter(PsdImage image, Rectangle area) throws IOException {
+        if ((long) area.getWidth() * 3 + 1 > Integer.MAX_VALUE) {
+            throw new IOException("The PNG scanline size exceeds the supported range.");
         }
 
-        int width = image.getWidth();
-        int height = image.getHeight();
-        int rowSize = width * 3; // Assuming 8‑bit RGB output
+        this.image = image;
+        this.area = area;
+        this.rle = PsdCompositeValidator.validate(image);
+        this.row = new byte[image.getWidth() * 3];
+    }
 
-        // Write PNG signature and IHDR chunk.
-        PngChunkWriter.writeHeader(stream, width, height);
+    /**
+     * Writes the PNG at the current position. Pixels outside the canvas are black.
+     *
+     * @param destination The writable stream, which remains open.
+     */
+    public void write(OutputStream destination) throws IOException {
+        PngChunkWriter.writeHeader(destination, area.getWidth(), area.getHeight());
+        try (PngIdatStream chunks = new PngIdatStream(destination);
+             ZlibWriter data = new ZlibWriter(chunks)) {
+            writeRows(data);
+        }
 
-        // Compress image rows into IDAT chunks.
-        try (ZlibWriter zlib = new ZlibWriter(new PngIdatStream(stream))) {
-            byte[] row = new byte[rowSize];
-            for (int y = 0; y < height; y++) {
-                // TODO: Populate 'row' with actual pixel data from the PSD image.
-                // Currently the row is left as zeros (black) for compilation purposes.
+        PngChunkWriter.writeEnd(destination);
+    }
 
-                // PNG filter type 0 (None) before each scanline.
-                zlib.write(new byte[] {0});
-                zlib.write(row);
+    /**
+     * Copies only the part of each output row that overlaps the canvas.
+     * Rows entirely outside the canvas are filled with black without reading the source.
+     * The first zero byte of every scanline selects PNG filter type 0.
+     *
+     * @param data The single zlib stream shared by all PNG rows.
+     */
+    private void writeRows(ZlibWriter data) throws IOException {
+        long left = Math.max(0L, area.getX());
+        long right = Math.min(image.getWidth(), (long) area.getX() + area.getWidth());
+        int rowLength = 1 + 3 * area.getWidth();
+
+        for (int y = 0; y < area.getHeight(); y++) {
+            long sourceY = (long) area.getY() + y;
+            if (right <= left || sourceY < 0 || sourceY >= image.getHeight()) {
+                data.writeZeros(rowLength);
+                continue;
             }
-        }
 
-        // Write IEND chunk and flush the output.
-        PngChunkWriter.writeEnd(stream);
-        stream.flush();
+            if (rle == null) {
+                RawCompositeReader.readRow(image, (int) sourceY, row);
+            } else {
+                rle.readRow((int) sourceY, row);
+            }
+
+            int prefix = 1 + 3 * (int) (left - area.getX());
+            int length = 3 * (int) (right - left);
+            data.writeZeros(prefix);
+            data.write(row, 3 * (int) left, length);
+            data.writeZeros(rowLength - prefix - length);
+        }
     }
 }

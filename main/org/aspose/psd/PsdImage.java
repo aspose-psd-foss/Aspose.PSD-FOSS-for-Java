@@ -3,6 +3,7 @@ package org.aspose.psd;
 import java.io.*;
 import java.nio.file.*;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.stream.*;
 
 import org.aspose.psd.coreexceptions.PsdLoadException;
@@ -10,12 +11,14 @@ import org.aspose.psd.layers.GlobalLayerMaskInfo;
 import org.aspose.psd.layers.Layer;
 import org.aspose.psd.layers.LayerResource;
 import org.aspose.psd.loaders.PsdImageLoader;
+import org.aspose.psd.png.PngCompositeWriter;
 import org.aspose.psd.resources.IndexedColorPaletteInfo;
 import org.aspose.psd.resources.PreservedResourceBlock;
 import org.aspose.psd.resources.PsdResourceInfo;
 import org.aspose.psd.resources.UnknownResource;
 import org.aspose.psd.sections.ColorData;
 import org.aspose.psd.sections.ImageDataKind;
+import org.aspose.psd.sections.ImageDataStructure;
 import org.aspose.psd.sections.PsdColorDataInfo;
 import org.aspose.psd.sections.PsdHeader;
 import org.aspose.psd.sections.PsdImageDataInfo;
@@ -25,7 +28,7 @@ import org.aspose.psd.writedescriptors.PsdImageWriter;
 /**
  * Represents a PSD image that can be loaded, inspected, and saved without rendering.
  */
-    public final class PsdImage extends Image {
+public final class PsdImage extends Image {
 
     /** Stores the underlying source or destination stream. */
     private final InputStream stream;
@@ -249,8 +252,18 @@ import org.aspose.psd.writedescriptors.PsdImageWriter;
     }
 
     /** Indicates whether the document contains merged image data payload bytes. */
-    public boolean hasMergedImageData() {
+    boolean hasMergedImageData() {
         return document.getImageData().getRawData().length > 0;
+    }
+
+    /** Gets the stored composite bytes following the compression field without copying them. */
+    byte[] getCompositeData() {
+        return document.getImageData().getRawData();
+    }
+
+    /** Gets the parsed composite layout without copying the RLE row table. */
+    ImageDataStructure getCompositeStructure() {
+        return document.getImageData().getStructure();
     }
 
     /** Gets the compression method used by the merged image data section. */
@@ -377,8 +390,29 @@ import org.aspose.psd.writedescriptors.PsdImageWriter;
     }
 
     // ---------------------------------------------------------------------
-    // Saving
+    // Exporting & Saving
     // ---------------------------------------------------------------------
+
+    /**
+     * Validates the entire saved composite and prepares the requested area for PNG export
+     * without rendering the layers. Writing begins when the caller invokes the returned action.
+     */
+    @Override
+    protected StreamWriter prepareExport(ImageOptionsBase options, Rectangle boundsRectangle) {
+        if (disposed) {
+            throw new IllegalStateException("PsdImage is disposed");
+        }
+        if (options instanceof org.aspose.psd.PngOptions) {
+            Rectangle area = boundsRectangle.isEmpty() ? getBounds() : boundsRectangle;
+            try {
+                return new PngCompositeWriter(this, area)::write;
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+
+        return super.prepareExport(options, boundsRectangle);
+    }
 
     /** Saves the image to a file path. */
     @Override

@@ -1,4 +1,4 @@
-package samples.common;
+package java.samples.common;
 
 import java.io.File;
 import java.nio.file.Files;
