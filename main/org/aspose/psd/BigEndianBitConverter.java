@@ -3,7 +3,7 @@ package org.aspose.psd;
 /**
  * Provides helper methods for reading big-endian primitive values from byte arrays.
  */
-final class BigEndianBitConverter {
+public final class BigEndianBitConverter {
 
     private BigEndianBitConverter() {
         // Prevent instantiation

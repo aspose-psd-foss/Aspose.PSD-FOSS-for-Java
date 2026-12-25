@@ -1,0 +1,273 @@
+package org.aspose.psd.composite;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.UUID;
+
+import org.aspose.psd.*;
+import org.aspose.psd.ImageOptions.PngOptions;
+import org.aspose.psd.PngOptions;
+import org.aspose.psd.PsdHeader;
+import org.aspose.psd.helpers.PsdTestFixtureBase;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+public final class CompositeValidationTests extends org.aspose.psd.PsdTestFixtureBase {
+    // The hdrt and hdra blocks from Color Mode Data of a 1x1 RGB32 PSD saved by Photoshop 2025.
+    private static final String RGB32_COLOR_MODE_DATA_BASE64 =
+            "aGRydAAAAAM+a4UfAAAAAgAAAAcATABpAG4AZQBhAHIAAAACAAIAAAAAAP8A/wEBAAAAAAAAAABBgAAA"
+                    + "AAAAAQAAAAA/gAAAaGRyYQAAAAYAAAAAQaAAAEHwAAAAAAAAAAAAAD+AAAAAAAAAAAA=";
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "composite-raw.psd",
+            "composite-rle.psd",
+            "composite-raw.psb",
+            "composite-rle.psb",
+            "test.psd",
+            "layered.psb"
+    })
+    public void saveSupportedCompositeWritesPng(String fileName) throws IOException {
+        try (Image image = Image.load(getTestDataPath(fileName));
+             PngOptions png = new PngOptions();
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+
+            image.save(output, png);
+            byte[] result = output.toByteArray();
+            Assertions.assertArrayEquals(new byte[]{(byte) 137, 80, 78, 71, 13, 10, 26, 10},
+                    java.util.Arrays.copyOf(result, 8));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(PsdHeader.Version.class)
+    public void saveWithMergedDataFlagAcceptsComposite(PsdHeader.Version version) throws IOException {
+        try (ByteArrayInputStream source = new ByteArrayInputStream(
+                buildDocument(version.getValue(), buildVersionInfo(true)));
+             Image image = Image.load(source)) {
+
+            PngOptions png = new PngOptions();
+            PsdImage psdImage = (PsdImage) image;
+            var resources = psdImage.getParsedResources();
+            Assertions.assertEquals(1, resources.length);
+            Assertions.assertEquals(1057, resources[0].getResourceId());
+            Assertions.assertArrayEquals(new byte[]{
+                    0, 0, 0, 1, 1, // Version and merged data flag
+                    0, 0, 0, 0, 0, 0, 0, 0, // Empty Unicode names
+                    0, 0, 0, 1 // File version
+            }, resources[0].getData());
+
+            Assertions.assertDoesNotThrow(() -> image.save(OutputStream.nullOutputStream(), png));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(PsdHeader.Version.class)
+    public void saveFalseMergedDataFlagRejectsComposite(PsdHeader.Version version) throws IOException {
+        assertExportFails(InvalidOperationException.class,
+                buildDocument(version.getValue(), buildVersionInfo(false)), null);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 3, 4})
+    public void saveTruncatedVersionInfoRejectsComposite(int length) throws IOException {
+        byte[] vi = new byte[length];
+        assertExportFails(InvalidDataException.class,
+                buildDocument(PsdHeader.PSD_VERSION, vi), null);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void saveEmptyPayloadRejectsComposite(boolean includeFlag) throws IOException {
+        byte[] info = includeFlag ? buildVersionInfo(true) : null;
+        assertExportFails(InvalidOperationException.class,
+                buildDocument(PsdHeader.PSD_VERSION, info, new byte[0]), null);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "Grayscale,8,1,Grayscale",
+            "Rgb,16,3,16",
+            "Rgb,8,4,\"4 channels\"",
+            "Rgb,8,2,\"2 channels\""
+    })
+    public void saveUnsupportedHeaderReportsReason(ColorModes mode, int depth, int channels, String reason)
+            throws IOException {
+        assertExportFails(NotSupportedException.class,
+                buildDocument(PsdHeader.PSD_VERSION, null, null, mode, (short) depth, (short) channels), reason);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "PsdVersion,Lab,Rgb",
+            "PsbVersion,Lab,Rgb",
+            "PsdVersion,Rgb,Lab",
+            "PsbVersion,Rgb,Lab"
+    })
+    public void saveChangedColorModeRejectsPngAndPreservesHeaderEdit(PsdHeader.Version version,
+                                                                     ColorModes originalMode,
+                                                                     ColorModes currentMode) throws IOException {
+        try (ByteArrayInputStream source = new ByteArrayInputStream(
+                buildDocument(version.getValue(), null, null, originalMode));
+             PsdImage image = (PsdImage) PsdImage.load(source)) {
+
+            image.setColorMode(currentMode);
+            assertExportFails(NotSupportedException.class, image, "Lab",
+                    buildDocument(version.getValue(), null, null, currentMode));
+        }
+    }
+
+    @Test
+    public void saveRgb32WithHdrDataReportsUnsupportedDepth() throws IOException {
+        byte[] document = buildDocument(PsdHeader.PSD_VERSION, null, null, ColorModes.Rgb,
+                (short) 32, (short) 3, CompressionMethod.Raw);
+        try (ByteArrayInputStream source = new ByteArrayInputStream(document);
+             Image image = Image.load(source)) {
+
+            Assertions.assertArrayEquals(Base64.getDecoder().decode(RGB32_COLOR_MODE_DATA_BASE64),
+                    ((PsdImage) image).getParsedColorData().getRawData());
+            assertExportFails(NotSupportedException.class, document, "32");
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(CompressionMethod.class)
+    public void saveZipCompositeReportsCompression(CompressionMethod compression) throws IOException {
+        byte[] doc = CompositeFixtureTests.buildZipComposite(compression);
+        assertExportFails(NotSupportedException.class, doc, compression.name());
+    }
+
+    @Test
+    public void saveUnknownCompressionReportsStoredCode() throws IOException {
+        assertExportFails(NotSupportedException.class,
+                buildDocument(PsdHeader.PSD_VERSION, null, null, ColorModes.Rgb,
+                        (short) 8, (short) 3, CompressionMethod.valueOf(42)),
+                "42");
+    }
+
+    private <T extends Exception> void assertExportFails(Class<T> exceptionClass, byte[] document, String reason)
+            throws IOException {
+        try (ByteArrayInputStream source = new ByteArrayInputStream(document);
+             Image image = Image.load(source)) {
+            assertExportFails(exceptionClass, image, reason, document);
+        }
+    }
+
+    private <T extends Exception> void assertExportFails(Class<T> exceptionClass, Image image, String reason,
+                                                         byte[] expectedDocument) throws IOException {
+        PngOptions png = new PngOptions();
+        ByteArrayOutputStream destination = new ByteArrayOutputStream();
+        destination.write(42);
+        Path path = Path.of(_testDir, UUID.randomUUID().toString());
+
+        T fileError = Assertions.assertThrows(exceptionClass,
+                () -> image.save(path.toString(), png));
+        T streamError = Assertions.assertThrows(exceptionClass,
+                () -> {
+                    if (image instanceof PsdImage) {
+                        ((PsdImage) image).save(destination, png, image.getBounds());
+                    } else {
+                        image.save(destination, png);
+                    }
+                });
+
+        if (reason != null) {
+            Assertions.assertTrue(fileError.getMessage().contains(reason));
+            Assertions.assertTrue(streamError.getMessage().contains(reason));
+        }
+
+        Assertions.assertFalse(Files.exists(path));
+        Assertions.assertEquals(1, destination.size());
+        Assertions.assertArrayEquals(new byte[]{42}, destination.toByteArray());
+
+        ByteArrayOutputStream saved = new ByteArrayOutputStream();
+        image.save(saved);
+        Assertions.assertArrayEquals(expectedDocument, saved.toByteArray());
+    }
+
+    private static byte[] buildVersionInfo(boolean hasRealMergedData) throws IOException {
+        try (ByteArrayOutputStream stream = new ByteArrayOutputStream();
+             BigEndianWriter writer = new BigEndianWriter(stream, true)) {
+
+            writer.writeInt32(1); // Resource version
+            writer.writeByte(hasRealMergedData ? 1 : 0);
+            writer.writeInt32(0); // Writer name length in UTF-16 code units
+            writer.writeInt32(0); // Reader name length in UTF-16 code units
+            writer.writeInt32(1); // File version
+            return stream.toByteArray();
+        }
+    }
+
+    private static byte[] buildDocument(int version, byte[] versionInfo) throws IOException {
+        return buildDocument(version, versionInfo, null, ColorModes.Rgb,
+                (short) 8, (short) 3, CompressionMethod.Raw);
+    }
+
+    private static byte[] buildDocument(int version, byte[] versionInfo, byte[] payload) throws IOException {
+        return buildDocument(version, versionInfo, payload, ColorModes.Rgb,
+                (short) 8, (short) 3, CompressionMethod.Raw);
+    }
+
+    private static byte[] buildDocument(int version, byte[] versionInfo, byte[] payload, ColorModes mode)
+            throws IOException {
+        return buildDocument(version, versionInfo, payload, mode,
+                (short) 8, (short) 3, CompressionMethod.Raw);
+    }
+
+    private static byte[] buildDocument(int version, byte[] versionInfo, byte[] payload,
+                                        ColorModes mode, short depth, short channels,
+                                        CompressionMethod compression) throws IOException {
+        try (ByteArrayOutputStream stream = new ByteArrayOutputStream();
+             BigEndianWriter writer = new BigEndianWriter(stream, true)) {
+
+            writer.write(buildHeaderBytes(version, channels, depth, mode));
+            byte[] colorData = (mode == ColorModes.Rgb && depth == 32)
+                    ? Base64.getDecoder().decode(RGB32_COLOR_MODE_DATA_BASE64)
+                    : new byte[0];
+            writer.write(buildColorDataSection(colorData));
+            byte[] resources = versionInfo == null ? new byte[0] : buildResourcesPayload(new int[]{1057}, versionInfo);
+            writer.writeInt32(resources.length);
+            writer.write(resources);
+            if (version == PsdHeader.PSB_VERSION) {
+                writer.writeInt64(0L);
+            } else {
+                writer.writeInt32(0);
+            }
+
+            writer.write(buildImageDataSection(compression,
+                    payload != null ? payload : new byte[channels * depth / 8]));
+            return stream.toByteArray();
+        }
+    }
+
+    // Placeholder methods for header, color data, resources, and image data building.
+    // In the real implementation these would mirror the original C# logic.
+    private static byte[] buildHeaderBytes(int version, int channels, short bitDepth, ColorModes colorMode) {
+        // TODO: implement actual header bytes construction.
+        return new byte[0];
+    }
+
+    private static byte[] buildColorDataSection(byte[] data) {
+        // TODO: implement actual color data section construction.
+        return new byte[0];
+    }
+
+    private static byte[] buildResourcesPayload(int[] resourceIds, byte[] data) {
+        // TODO: implement actual resources payload construction.
+        return new byte[0];
+    }
+
+    private static byte[] buildImageDataSection(CompressionMethod compression, byte[] payload) {
+        // TODO: implement actual image data section construction.
+        return new byte[0];
+    }
+}
