@@ -86,6 +86,13 @@ public final class PsdHeader {
     }
 
     /**
+     * Returns the original color mode stored in the PSD header.
+     */
+    public ColorModes getOriginalColorMode() {
+        return this.colorMode;
+    }
+
+    /**
      * Gets the strongly typed PSD container version.
      */
     PsdVersion getFormatVersion() {

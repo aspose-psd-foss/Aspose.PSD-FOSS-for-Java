@@ -25,7 +25,7 @@ import org.aspose.psd.writedescriptors.PsdImageWriter;
 /**
  * Represents a PSD image that can be loaded, inspected, and saved without rendering.
  */
-public final class PsdImage extends Image {
+    public final class PsdImage extends Image {
 
     /** Stores the underlying source or destination stream. */
     private final InputStream stream;
@@ -249,7 +249,7 @@ public final class PsdImage extends Image {
     }
 
     /** Indicates whether the document contains merged image data payload bytes. */
-    boolean hasMergedImageData() {
+    public boolean hasMergedImageData() {
         return document.getImageData().getRawData().length > 0;
     }
 
@@ -302,8 +302,10 @@ public final class PsdImage extends Image {
     }
 
     /** Gets the parsed image resources for internal verification and tests. */
-    UnknownResource[] getParsedResources() {
-        return document.getImageResourcesSection().getResources();
+    List<PsdResourceInfo> getParsedResources() {
+        return Arrays.stream(document.getImageResourcesSection().getResources())
+                .map(UnknownResource::toPublicInfo)
+                .collect(Collectors.toList());
     }
 
     // ---------------------------------------------------------------------

@@ -5,9 +5,9 @@ import org.aspose.psd.BigEndianWriter;
 import org.aspose.psd.CompressionMethod;
 import org.aspose.psd.PsdSectionReader;
 import org.aspose.psd.coreexceptions.PsdLoadException;
+import org.aspose.psd.sections.PsdImageDataInfo;
 
 import java.io.IOException;
-import java.util.Arrays;
 
 /**
  * Stores the PSD Image Data section as a compression header plus raw payload bytes.

@@ -24,10 +24,10 @@ public final class PsdImageDataInfo {
      * @param usesPrediction          Whether ZIP prediction is in effect.
      */
     public PsdImageDataInfo(ImageDataKind kind,
-                     int rowLengthFieldSize,
-                     long[] rowByteCounts,
-                     int compressedPayloadLength,
-                     boolean usesPrediction) {
+                            int rowLengthFieldSize,
+                            long[] rowByteCounts,
+                            int compressedPayloadLength,
+                            boolean usesPrediction) {
         this.kind = kind;
         this.rowLengthFieldSize = rowLengthFieldSize;
         List<Long> list = new ArrayList<>(rowByteCounts.length);

@@ -10,6 +10,29 @@ public final class PsdResourceInfo {
     private final int dataLength;
     private final Integer globalAngle;
     private final Boolean isIccProfileUntagged;
+    private final byte[] data;
+
+    /**
+     * Initializes a new instance of the {@code PsdResourceInfo} class.
+     *
+     * @param resourceId               The PSD resource identifier.
+     * @param name                     The decoded Pascal resource name.
+     * @param kind                     The semantic classification exposed for the resource.
+     * @param dataLength               The raw payload length in bytes.
+     * @param globalAngle              The parsed global angle, when available.
+     * @param isIccProfileUntagged    The parsed untagged-profile flag, when available.
+     * @param data                     The raw payload bytes.
+     */
+    public PsdResourceInfo(short resourceId, String name, PsdResourceKind kind, int dataLength,
+                           Integer globalAngle, Boolean isIccProfileUntagged, byte[] data) {
+        this.resourceId = resourceId;
+        this.name = name;
+        this.kind = kind;
+        this.dataLength = dataLength;
+        this.globalAngle = globalAngle;
+        this.isIccProfileUntagged = isIccProfileUntagged;
+        this.data = data != null ? data.clone() : new byte[0];
+    }
 
     /**
      * Initializes a new instance of the {@code PsdResourceInfo} class.
@@ -21,13 +44,9 @@ public final class PsdResourceInfo {
      * @param globalAngle              The parsed global angle, when available.
      * @param isIccProfileUntagged    The parsed untagged-profile flag, when available.
      */
-    public PsdResourceInfo(short resourceId, String name, PsdResourceKind kind, int dataLength, Integer globalAngle, Boolean isIccProfileUntagged) {
-        this.resourceId = resourceId;
-        this.name = name;
-        this.kind = kind;
-        this.dataLength = dataLength;
-        this.globalAngle = globalAngle;
-        this.isIccProfileUntagged = isIccProfileUntagged;
+    public PsdResourceInfo(short resourceId, String name, PsdResourceKind kind, int dataLength,
+                           Integer globalAngle, Boolean isIccProfileUntagged) {
+        this(resourceId, name, kind, dataLength, globalAngle, isIccProfileUntagged, null);
     }
 
     /**
@@ -87,9 +106,19 @@ public final class PsdResourceInfo {
     }
 
     /**
+     * Returns the raw resource data bytes.
+     *
+     * @return the raw data bytes
+     */
+    public byte[] getData() {
+        return data.clone();
+    }
+
+    /**
      * Initializes a new instance with minimal data for unknown resources.
      */
     public PsdResourceInfo(int resourceId, String name, byte[] data) {
-        this((short) resourceId, name, PsdResourceKind.Unknown, data != null ? data.length : 0, null, null);
+        this((short) resourceId, name, PsdResourceKind.Unknown,
+                data != null ? data.length : 0, null, null, data);
     }
 }
