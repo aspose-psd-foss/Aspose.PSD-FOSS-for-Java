@@ -2,8 +2,8 @@ package org.aspose.psd.sections;
 
 import org.aspose.psd.BigEndianReader;
 import org.aspose.psd.ColorModes;
-import org.aspose.psd.PsdTestFixtureBase;
 import org.aspose.psd.coreexceptions.PsdLoadException;
+import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.sections.PsdHeader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

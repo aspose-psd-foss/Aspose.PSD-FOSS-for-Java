@@ -11,9 +11,11 @@ import java.util.Arrays;
 import java.util.stream.Stream;
 
 import org.aspose.psd.Image;
+import org.aspose.psd.ImageOptions.PngOptions;
 import org.aspose.psd.PsdImage;
 import org.aspose.psd.Rectangle;
 import org.aspose.psd.composite.CompositeFixtureTests;
+import org.aspose.psd.coreexceptions.ImageSaveException;
 import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -73,6 +75,8 @@ public final class PngExportTests extends PsdTestFixtureBase {
             }
 
             assertReferencePixels(decoded, area);
+        } catch (ImageSaveException e) {
+            throw new RuntimeException(e);
         }
     }
 

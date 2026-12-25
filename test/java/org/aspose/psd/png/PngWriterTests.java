@@ -3,6 +3,8 @@ package org.aspose.psd.png;
 import org.aspose.psd.Image;
 import org.aspose.psd.PngOptions;
 import org.aspose.psd.Rectangle;
+import org.aspose.psd.coreexceptions.ImageSaveException;
+import org.aspose.psd.coreexceptions.InvalidDataException;
 import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,7 +30,7 @@ public final class PngWriterTests extends PsdTestFixtureBase {
     public void saveFullCanvasWritesRgbRowsInOneZlibStream(String fileName) throws IOException {
         try (Image image = Image.load(getTestDataPath(fileName))) {
             PngOptions png = new PngOptions();
-            Path path = Paths.get(_testDir, fileName + ".png");
+            Path path = Path.of(getTestDataPath(fileName + ".png"));
             image.save(path.toString(), png);
 
             byte[] bytes = Files.readAllBytes(path);
@@ -66,6 +68,8 @@ public final class PngWriterTests extends PsdTestFixtureBase {
                         0, (byte) 240, (byte) 235, 40, (byte) 150, 45, (byte) 230, (byte) 225, 125, 50
                 }, rows.toByteArray());
             }
+        } catch (ImageSaveException e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -74,7 +78,7 @@ public final class PngWriterTests extends PsdTestFixtureBase {
         try (Image image = Image.load(getTestDataPath("composite-raw.psd"))) {
             PngOptions png = new PngOptions();
             ByteArrayOutputStream stream = new ByteArrayOutputStream();
-            Path path = Paths.get(_testDir, "overflow.png");
+            Path path = Path.of(getTestDataPath("overflow.png"));
             Rectangle area = new Rectangle(0, 0, Integer.MAX_VALUE, 1);
 
             assertThrows(InvalidDataException.class, () -> image.save(path.toString(), png, area));

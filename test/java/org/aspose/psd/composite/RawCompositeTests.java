@@ -4,6 +4,8 @@ import org.aspose.psd.Image;
 import org.aspose.psd.PsdImage;
 import org.aspose.psd.RawCompositeReader;
 import org.aspose.psd.Rectangle;
+import org.aspose.psd.coreexceptions.InvalidDataException;
+import org.aspose.psd.coreexceptions.PsdLoadException;
 import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.sections.PsdHeader;
 import org.aspose.psd.CompressionMethod;
@@ -117,6 +119,8 @@ public final class RawCompositeTests extends PsdTestFixtureBase {
                 image.save(saved);
                 Assertions.assertArrayEquals(document, saved.toByteArray());
             }
+        } catch (PsdLoadException e) {
+            throw new RuntimeException(e);
         }
     }
 

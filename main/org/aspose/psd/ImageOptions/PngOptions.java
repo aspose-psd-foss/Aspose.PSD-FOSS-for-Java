@@ -1,4 +1,6 @@
-package org.aspose.psd;
+package org.aspose.psd.ImageOptions;
+
+import org.aspose.psd.ImageOptionsBase;
 
 /**
  * Specifies the options for saving an image in PNG format.

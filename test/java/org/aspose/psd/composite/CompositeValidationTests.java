@@ -11,6 +11,10 @@ import java.util.UUID;
 
 import org.aspose.psd.*;
 import org.aspose.psd.PngOptions;
+import org.aspose.psd.coreexceptions.InvalidDataException;
+import org.aspose.psd.coreexceptions.InvalidOperationException;
+import org.aspose.psd.coreexceptions.NotSupportedException;
+import org.aspose.psd.coreexceptions.PsdLoadException;
 import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.sections.PsdHeader;
 import org.junit.jupiter.api.Assertions;
@@ -88,7 +92,7 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
     @ValueSource(booleans = {false, true})
     public void saveEmptyPayloadRejectsComposite(boolean includeFlag) throws IOException {
         byte[] info = includeFlag ? buildVersionInfo(true) : null;
-        assertExportFails(InvalidOperationException.class,
+        assertExportFails(InvalidDataException.class,
                 buildDocument(PsdHeader.PSD_VERSION, info, new byte[0]), null);
     }
 
@@ -135,6 +139,8 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
             Assertions.assertArrayEquals(Base64.getDecoder().decode(RGB32_COLOR_MODE_DATA_BASE64),
                     ((PsdImage) image).getParsedColorData().getRawData());
             assertExportFails(NotSupportedException.class, document, "32");
+        } catch (PsdLoadException e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -158,6 +164,8 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
         try (ByteArrayInputStream source = new ByteArrayInputStream(document);
              Image image = Image.load(source)) {
             assertExportFails(exceptionClass, image, reason, document);
+        } catch (PsdLoadException e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -197,11 +205,11 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
         try (ByteArrayOutputStream stream = new ByteArrayOutputStream();
              BigEndianWriter writer = new BigEndianWriter(stream, true)) {
 
-            writer.writeInt32(1); // Resource version
-            writer.writeByte(hasRealMergedData ? 1 : 0);
-            writer.writeInt32(0); // Writer name length in UTF-16 code units
-            writer.writeInt32(0); // Reader name length in UTF-16 code units
-            writer.writeInt32(1); // File version
+            writer.writeInt(1); // Resource version
+            writer.write((byte) (hasRealMergedData ? 1 : 0));
+            writer.writeInt(0); // Writer name length in UTF-16 code units
+            writer.writeInt(0); // Reader name length in UTF-16 code units
+            writer.writeInt(1); // File version
             return stream.toByteArray();
         }
     }
@@ -234,12 +242,12 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
                     : new byte[0];
             writer.write(buildColorDataSection(colorData));
             byte[] resources = versionInfo == null ? new byte[0] : buildResourcesPayload(new int[]{1057}, versionInfo);
-            writer.writeInt32(resources.length);
+            writer.writeInt(resources.length);
             writer.write(resources);
             if (version == PsdHeader.PSB_VERSION) {
-                writer.writeInt64(0L);
+                writer.writeLong(0L);
             } else {
-                writer.writeInt32(0);
+                writer.writeInt(0);
             }
 
             writer.write(buildImageDataSection(compression,

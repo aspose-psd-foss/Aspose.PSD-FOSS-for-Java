@@ -70,7 +70,7 @@ public final class PsdImage extends Image {
     }
 
     /** Gets the document channel count from the PSD header. */
-    int getChannels() {
+    public int getChannels() {
         return document.getHeader() != null ? document.getHeader().getChannels() : 0;
     }
 
@@ -103,7 +103,7 @@ public final class PsdImage extends Image {
     }
 
     /** Gets the parsed PSD/PSB header object. */
-    PsdHeader getHeader() {
+    public PsdHeader getHeader() {
         if (document.getHeader() == null) {
             throw new IllegalStateException("PSD/PSB header is not loaded.");
         }
@@ -111,12 +111,12 @@ public final class PsdImage extends Image {
     }
 
     /** Indicates whether the loaded document uses the PSB large-document container. */
-    boolean isLargeDocument() {
+    public boolean isLargeDocument() {
         return document.getHeader() != null && document.getHeader().isLargeDocument();
     }
 
     /** Equivalent to {@link #isLargeDocument()}. */
-    boolean isPsb() {
+    public boolean isPsb() {
         return isLargeDocument();
     }
 
@@ -157,7 +157,7 @@ public final class PsdImage extends Image {
     }
 
     /** Gets the number of parsed layers in the document. */
-    int getLayerCount() {
+    public int getLayerCount() {
         return document.getLayerAndMaskSection().getLayers().length;
     }
 
@@ -171,12 +171,12 @@ public final class PsdImage extends Image {
     // ---------------------------------------------------------------------
 
     /** Indicates whether the document contains any parsed image resources. */
-    boolean hasImageResources() {
+    public boolean hasImageResources() {
         return document.getImageResourcesSection().hasResources();
     }
 
     /** Gets the number of parsed image resource blocks. */
-    int getResourceCount() {
+    public int getResourceCount() {
         return document.getImageResourcesSection().getResources().length;
     }
 
@@ -226,7 +226,7 @@ public final class PsdImage extends Image {
     }
 
     /** Gets a read-only summary of the parsed image resource blocks. */
-    List<PsdResourceInfo> getResources() {
+    public List<PsdResourceInfo> getResources() {
         return Arrays.stream(document.getImageResourcesSection().getResources())
                 .map(UnknownResource::toPublicInfo)
                 .collect(Collectors.toList());
@@ -237,17 +237,17 @@ public final class PsdImage extends Image {
     // ---------------------------------------------------------------------
 
     /** Indicates whether the document contains Color Mode Data bytes. */
-    boolean hasColorModeData() {
+    public boolean hasColorModeData() {
         return document.getColorData().getRawData().length > 0;
     }
 
     /** Gets a read-only summary of the parsed Color Mode Data section. */
-    PsdColorDataInfo getColorDataInfo() {
+    public PsdColorDataInfo getColorDataInfo() {
         return document.getColorData().toPublicInfo();
     }
 
     /** Gets the parsed indexed palette summary, when present. */
-    IndexedColorPaletteInfo getIndexedPalette() {
+    public IndexedColorPaletteInfo getIndexedPalette() {
         return getColorDataInfo().getIndexedPalette();
     }
 
@@ -257,7 +257,7 @@ public final class PsdImage extends Image {
     }
 
     /** Gets the stored composite bytes following the compression field without copying them. */
-    byte[] getCompositeData() {
+    public byte[] getCompositeData() {
         return document.getImageData().getRawData();
     }
 
@@ -272,7 +272,7 @@ public final class PsdImage extends Image {
     }
 
     /** Gets a read-only summary of the parsed merged image data structure. */
-    PsdImageDataInfo getImageDataInfo() {
+    public PsdImageDataInfo getImageDataInfo() {
         return document.getImageData().toPublicInfo();
     }
 
@@ -300,22 +300,22 @@ public final class PsdImage extends Image {
     }
 
     /** Indicates whether an embedded ICC profile resource is present. */
-    boolean hasIccProfile() {
+    public boolean hasIccProfile() {
         return false;
     }
 
     /** Gets the parsed untagged ICC profile flag, when present. */
-    Boolean isIccProfileUntagged() {
+    public Boolean isIccProfileUntagged() {
         return null;
     }
 
     /** Gets the parsed color mode data details for internal verification and tests. */
-    ColorData getParsedColorData() {
+    public ColorData getParsedColorData() {
         return document.getColorData();
     }
 
     /** Gets the parsed image resources for internal verification and tests. */
-    List<PsdResourceInfo> getParsedResources() {
+    public List<PsdResourceInfo> getParsedResources() {
         return Arrays.stream(document.getImageResourcesSection().getResources())
                 .map(UnknownResource::toPublicInfo)
                 .collect(Collectors.toList());
