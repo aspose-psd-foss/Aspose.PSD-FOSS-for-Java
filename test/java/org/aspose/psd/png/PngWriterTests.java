@@ -1,7 +1,7 @@
 package org.aspose.psd.png;
 
 import org.aspose.psd.Image;
-import org.aspose.psd.PngOptions;
+import org.aspose.psd.ImageOptions.PngOptions;
 import org.aspose.psd.Rectangle;
 import org.aspose.psd.coreexceptions.ImageSaveException;
 import org.aspose.psd.coreexceptions.InvalidDataException;

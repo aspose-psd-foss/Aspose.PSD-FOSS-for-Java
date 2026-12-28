@@ -17,7 +17,7 @@ public class RleCompositeReader {
      *
      * @param image The RGB8 RLE document to read.
      */
-    RleCompositeReader(PsdImage image) throws IOException {
+    public RleCompositeReader(PsdImage image) throws IOException {
         ImageDataStructure structure = image.getCompositeStructure();
         long[] counts = structure.getRowByteCounts();
         int fieldSize = structure.getRowLengthFieldSize();

@@ -1,10 +1,8 @@
 package org.aspose.psd.documents;
 
-import org.aspose.psd.ColorModes;
-import org.aspose.psd.CompressionMethod;
-import org.aspose.psd.Image;
-import org.aspose.psd.PsdImage;
+import org.aspose.psd.*;
 import org.aspose.psd.coreexceptions.PsdLoadException;
+import org.aspose.psd.helpers.NonSeekableReadStream;
 import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.layers.BlendMode;
 import org.aspose.psd.layers.Layer;

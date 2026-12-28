@@ -1,6 +1,7 @@
 package org.aspose.psd.composite;
 
 import org.aspose.psd.Image;
+import org.aspose.psd.ImageOptions.PngOptions;
 import org.aspose.psd.PsdImage;
 import org.aspose.psd.RawCompositeReader;
 import org.aspose.psd.Rectangle;
@@ -55,18 +56,23 @@ public final class RawCompositeTests extends PsdTestFixtureBase {
                     int r = row[3 * x] & 0xFF;
                     int g = row[3 * x + 1] & 0xFF;
                     int b = row[3 * x + 2] & 0xFF;
-                    int[] expected = CompositeFixtureTests.ExpectedPixels[y][x];
-                    Assertions.assertArrayEquals(
-                            new int[]{r, g, b},
+                    CompositeFixtureTests.Pixel expected = CompositeFixtureTests.EXPECTED_PIXELS[y][x];
+                    final int finalX = x;
+                    final int finalY = y;
+                    Assertions.assertEquals(
                             expected,
-                            String.format("Pixel (%d, %d)", x, y));
+                            new CompositeFixtureTests.Pixel((byte) r, (byte) g, (byte) b),
+                            () -> String.format("Pixel (%d, %d)", finalX, finalY));
                 }
             }
+
 
             try (ByteArrayOutputStream saved = new ByteArrayOutputStream()) {
                 image.save(saved);
                 Assertions.assertArrayEquals(document, saved.toByteArray());
             }
+        } catch (PsdLoadException e) {
+            throw new RuntimeException(e);
         }
     }
 

@@ -10,12 +10,15 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.stream.Stream;
 
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 import org.aspose.psd.Image;
 import org.aspose.psd.ImageOptions.PngOptions;
 import org.aspose.psd.PsdImage;
 import org.aspose.psd.Rectangle;
 import org.aspose.psd.composite.CompositeFixtureTests;
 import org.aspose.psd.coreexceptions.ImageSaveException;
+import org.aspose.psd.coreexceptions.PsdLoadException;
 import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -61,7 +64,7 @@ public final class PngExportTests extends PsdTestFixtureBase {
 
             ImageResult decoded;
             if (toFile) {
-                Path path = Paths.get(_testDir, TestContext.currentTestId() + ".png");
+                Path path = Paths.get(_testDir, "MatchesReferencePixels.png");
                 if (area != null) {
                     image.save(path.toString(), options, area);
                 } else {
@@ -109,6 +112,8 @@ public final class PngExportTests extends PsdTestFixtureBase {
                 ImageResult after = exportToStream(modified, options);
                 assertSamePixels(before, after);
             }
+        } catch (PsdLoadException e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -128,7 +133,7 @@ public final class PngExportTests extends PsdTestFixtureBase {
 
     @ParameterizedTest
     @ValueSource(strings = {"test.psd", "layered.psb"})
-    public void Save_RepeatedPngExport_PreservesPixelsAndDocumentBytes(String fileName) throws IOException {
+    public void Save_RepeatedPngExport_PreservesPixelsAndDocumentBytes(String fileName) throws IOException, PsdLoadException {
         byte[] original = Files.readAllBytes(Paths.get(getTestDataPath(fileName)));
         try (InputStream source = new ByteArrayInputStream(original);
              Image image = Image.load(source);
@@ -151,11 +156,11 @@ public final class PngExportTests extends PsdTestFixtureBase {
         try (PsdImage image = (PsdImage) Image.load(getTestDataPath(fileName));
              PngOptions options = new PngOptions()) {
 
-            var layer = image.getLayers().get(0);
+            var layer = image.getLayers()[0];
             String layerName = layer.getName();
             boolean newVisibility = !layer.isVisible();
             var originalCompression = image.getCompression();
-            byte[] originalPayload = image.getCompositeData().toByteArray();
+            byte[] originalPayload = image.getCompositeData();
 
             ImageResult before = exportToStream(image, options);
             layer.setVisible(newVisibility);
@@ -166,11 +171,13 @@ public final class PngExportTests extends PsdTestFixtureBase {
                 image.save(saved);
                 try (InputStream savedInput = new ByteArrayInputStream(saved.toByteArray())) {
                     PsdImage reloaded = (PsdImage) Image.load(savedInput);
-                    var savedLayer = reloaded.getLayers().get(0);
+                    var savedLayer = reloaded.getLayers()[0];
                     assertEquals(layerName, savedLayer.getName());
                     assertEquals(newVisibility, savedLayer.isVisible());
                     assertEquals(originalCompression, reloaded.getCompression());
-                    assertArrayEquals(originalPayload, reloaded.getCompositeData().toByteArray());
+                    assertArrayEquals(originalPayload, reloaded.getCompositeData());
+                } catch (PsdLoadException e) {
+                    throw new RuntimeException(e);
                 }
             }
         }
@@ -201,8 +208,8 @@ public final class PngExportTests extends PsdTestFixtureBase {
     }
 
     private static void assertReferencePixels(ImageResult decoded, Rectangle area) {
-        byte[] black = new byte[]{0, 0, 0};
-        var colors = CompositeFixtureTests.ExpectedPixels;
+        CompositeFixtureTests.Pixel black = new CompositeFixtureTests.Pixel((byte) 0, (byte) 0, (byte) 0);
+        var colors = CompositeFixtureTests.EXPECTED_PIXELS;
         int width = colors[0].length;
         int height = colors.length;
         Rectangle region = (area != null) ? area : Rectangle.EMPTY;
@@ -219,17 +226,79 @@ public final class PngExportTests extends PsdTestFixtureBase {
             for (int x = 0; x < region.getWidth(); x++) {
                 long sourceX = (long) region.getX() + x;
                 long sourceY = (long) region.getY() + y;
-                byte[] expected;
+                CompositeFixtureTests.Pixel expected;
                 if (sourceX >= 0 && sourceX < width && sourceY >= 0 && sourceY < height) {
                     expected = colors[(int) sourceY][(int) sourceX];
                 } else {
                     expected = black;
                 }
                 int index = (y * region.getWidth() + x) * 3;
-                byte[] actual = new byte[]{data[index], data[index + 1], data[index + 2]};
-                assertArrayEquals(expected, actual,
-                        String.format("PNG pixel (%d, %d), canvas (%d, %d)", x, y, sourceX, sourceY));
+                CompositeFixtureTests.Pixel actual = new CompositeFixtureTests.Pixel(
+                        data[index], data[index + 1], data[index + 2]);
+
+                final int finalX = x;
+                final int finalY = y;
+                assertEquals(expected, actual,
+                        () -> String.format("PNG pixel (%d, %d), canvas (%d, %d)", finalX, finalY, sourceX, sourceY));
             }
         }
     }
+
+
+    private enum ColorComponents {
+        Grey,
+        GreyAlpha,
+        RedGreenBlue,
+        RedGreenBlueAlpha
+    }
+
+    private static final class ImageResult {
+        private final int width;
+        private final int height;
+        private final ColorComponents comp;
+        private final byte[] data;
+
+        private ImageResult(int width, int height, ColorComponents comp, byte[] data) {
+            this.width = width;
+            this.height = height;
+            this.comp = comp;
+            this.data = data;
+        }
+
+        public static ImageResult fromStream(InputStream stream) throws IOException {
+            BufferedImage img = ImageIO.read(stream);
+            if (img == null) {
+                throw new IOException("Failed to decode PNG stream");
+            }
+
+            int width = img.getWidth();
+            int height = img.getHeight();
+            boolean hasAlpha = img.getColorModel().hasAlpha();
+
+            // В вашем тесте везде проверяется ColorComponents.RedGreenBlue (3 байта на пиксель)
+            ColorComponents comp = hasAlpha ? ColorComponents.RedGreenBlueAlpha : ColorComponents.RedGreenBlue;
+            int channels = hasAlpha ? 4 : 3;
+            byte[] data = new byte[width * height * channels];
+
+            int idx = 0;
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int argb = img.getRGB(x, y);
+                    data[idx++] = (byte) ((argb >> 16) & 0xFF); // R
+                    data[idx++] = (byte) ((argb >> 8) & 0xFF);  // G
+                    data[idx++] = (byte) (argb & 0xFF);         // B
+                    if (hasAlpha) {
+                        data[idx++] = (byte) ((argb >> 24) & 0xFF); // A
+                    }
+                }
+            }
+            return new ImageResult(width, height, comp, data);
+        }
+
+        public int getWidth() { return width; }
+        public int getHeight() { return height; }
+        public ColorComponents getComp() { return comp; }
+        public byte[] getData() { return data; }
+    }
+
 }

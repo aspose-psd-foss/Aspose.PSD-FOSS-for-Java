@@ -6,6 +6,7 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.stream.*;
 
+import org.aspose.psd.ImageOptions.PngOptions;
 import org.aspose.psd.coreexceptions.PsdLoadException;
 import org.aspose.psd.layers.GlobalLayerMaskInfo;
 import org.aspose.psd.layers.Layer;
@@ -252,7 +253,7 @@ public final class PsdImage extends Image {
     }
 
     /** Indicates whether the document contains merged image data payload bytes. */
-    boolean hasMergedImageData() {
+    public boolean hasMergedImageData() {
         return document.getImageData().getRawData().length > 0;
     }
 
@@ -277,12 +278,12 @@ public final class PsdImage extends Image {
     }
 
     /** Gets the structural kind of the merged image data payload. */
-    ImageDataKind getImageDataKind() {
+    public ImageDataKind getImageDataKind() {
         return document.getImageData().getStructure().getKind();
     }
 
     /** Indicates whether ZIP prediction is used by the merged image data payload. */
-    boolean usesPrediction() {
+    public boolean usesPrediction() {
         return document.getImageData().getStructure().usesPrediction();
     }
 
@@ -402,7 +403,7 @@ public final class PsdImage extends Image {
         if (disposed) {
             throw new IllegalStateException("PsdImage is disposed");
         }
-        if (options instanceof org.aspose.psd.PngOptions) {
+        if (options instanceof PngOptions) {
             Rectangle area = boundsRectangle.isEmpty() ? getBounds() : boundsRectangle;
             try {
                 return new PngCompositeWriter(this, area)::write;

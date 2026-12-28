@@ -10,7 +10,7 @@ import java.util.Base64;
 import java.util.UUID;
 
 import org.aspose.psd.*;
-import org.aspose.psd.PngOptions;
+import org.aspose.psd.ImageOptions.PngOptions;
 import org.aspose.psd.coreexceptions.InvalidDataException;
 import org.aspose.psd.coreexceptions.InvalidOperationException;
 import org.aspose.psd.coreexceptions.NotSupportedException;
@@ -52,32 +52,32 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
     }
 
     @ParameterizedTest
-    @EnumSource(PsdHeader.Version.class)
-    public void saveWithMergedDataFlagAcceptsComposite(PsdHeader.Version version) throws IOException {
+    @ValueSource(shorts = {PsdHeader.PSD_VERSION, PsdHeader.PSB_VERSION})
+    public void saveWithMergedDataFlagAcceptsComposite(short version) throws IOException, PsdLoadException {
         try (ByteArrayInputStream source = new ByteArrayInputStream(
-                buildDocument(version.getValue(), buildVersionInfo(true)));
+                buildDocument(version, buildVersionInfo(true)));
              Image image = Image.load(source)) {
 
             PngOptions png = new PngOptions();
             PsdImage psdImage = (PsdImage) image;
             var resources = psdImage.getParsedResources();
-            Assertions.assertEquals(1, resources.length);
-            Assertions.assertEquals(1057, resources[0].getResourceId());
+            Assertions.assertEquals(1, resources.size());
+            Assertions.assertEquals(1057, resources.get(0).getResourceId());
             Assertions.assertArrayEquals(new byte[]{
                     0, 0, 0, 1, 1, // Version and merged data flag
                     0, 0, 0, 0, 0, 0, 0, 0, // Empty Unicode names
                     0, 0, 0, 1 // File version
-            }, resources[0].getData());
+            }, resources.get(0).getData());
 
             Assertions.assertDoesNotThrow(() -> image.save(OutputStream.nullOutputStream(), png));
         }
     }
 
     @ParameterizedTest
-    @EnumSource(PsdHeader.Version.class)
-    public void saveFalseMergedDataFlagRejectsComposite(PsdHeader.Version version) throws IOException {
+    @ValueSource(shorts = {PsdHeader.PSD_VERSION, PsdHeader.PSB_VERSION})
+    public void saveFalseMergedDataFlagRejectsComposite(short version) throws IOException {
         assertExportFails(InvalidOperationException.class,
-                buildDocument(version.getValue(), buildVersionInfo(false)), null);
+                buildDocument(version, buildVersionInfo(false)), null);
     }
 
     @ParameterizedTest
@@ -106,7 +106,7 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
     public void saveUnsupportedHeaderReportsReason(ColorModes mode, int depth, int channels, String reason)
             throws IOException {
         assertExportFails(NotSupportedException.class,
-                buildDocument(PsdHeader.PSD_VERSION, null, null, mode, (short) depth, (short) channels), reason);
+                buildDocument(PsdHeader.PSD_VERSION, null, null, mode, (short) depth, (short) channels, CompressionMethod.Raw), reason);
     }
 
     @ParameterizedTest
@@ -116,16 +116,16 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
             "PsdVersion,Rgb,Lab",
             "PsbVersion,Rgb,Lab"
     })
-    public void saveChangedColorModeRejectsPngAndPreservesHeaderEdit(PsdHeader.Version version,
+    public void saveChangedColorModeRejectsPngAndPreservesHeaderEdit(short version,
                                                                      ColorModes originalMode,
-                                                                     ColorModes currentMode) throws IOException {
+                                                                     ColorModes currentMode) throws IOException, PsdLoadException {
         try (ByteArrayInputStream source = new ByteArrayInputStream(
-                buildDocument(version.getValue(), null, null, originalMode));
+                buildDocument(version, null, null, originalMode));
              PsdImage image = (PsdImage) PsdImage.load(source)) {
 
             image.setColorMode(currentMode);
             assertExportFails(NotSupportedException.class, image, "Lab",
-                    buildDocument(version.getValue(), null, null, currentMode));
+                    buildDocument(version, null, null, currentMode));
         }
     }
 
@@ -155,7 +155,7 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
     public void saveUnknownCompressionReportsStoredCode() throws IOException {
         assertExportFails(NotSupportedException.class,
                 buildDocument(PsdHeader.PSD_VERSION, null, null, ColorModes.Rgb,
-                        (short) 8, (short) 3, CompressionMethod.valueOf(42)),
+                        (short) 8, (short) 3, CompressionMethod.fromValue((short)42)),
                 "42");
     }
 
@@ -263,7 +263,7 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
         return new byte[0];
     }
 
-    private static byte[] buildColorDataSection(byte[] data) {
+    protected static byte[] buildColorDataSection(byte[] data) {
         // TODO: implement actual color data section construction.
         return new byte[0];
     }
@@ -273,7 +273,7 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
         return new byte[0];
     }
 
-    private static byte[] buildImageDataSection(CompressionMethod compression, byte[] payload) {
+    protected static byte[] buildImageDataSection(CompressionMethod compression, byte[] payload) {
         // TODO: implement actual image data section construction.
         return new byte[0];
     }

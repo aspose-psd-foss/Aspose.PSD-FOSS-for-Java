@@ -1,9 +1,8 @@
 package org.aspose.psd.composite;
 
 import org.aspose.psd.*;
-import org.aspose.psd.PngOptions;
-import org.aspose.psd.composite.CompositeFixtureTests;
-import org.aspose.psd.composite.RleCompositeReader;
+import org.aspose.psd.ImageOptions.PngOptions;
+import org.aspose.psd.coreexceptions.InvalidDataException;
 import org.aspose.psd.coreexceptions.PsdLoadException;
 import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.sections.PsdHeader;
@@ -21,6 +20,7 @@ import java.io.OutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -32,9 +32,10 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
 
     @ParameterizedTest
     @ValueSource(strings = {"composite-rle.psd", "composite-rle.psb"})
-    public void readRow_MatchesExpectedPixelsAndPreservesDocument(String fileName) throws IOException {
-        byte[] document = readAllBytes(getTestDataPath(fileName));
-        try (InputStream source = new ByteArrayInputStream(document);
+    public void readRow_MatchesExpectedPixelsAndPreservesDocument(String fileName) throws IOException, PsdLoadException {
+        byte[] document = Files.readAllBytes(Paths.get(getTestDataPath(fileName)));
+
+        try (ByteArrayInputStream source = new ByteArrayInputStream(document);
              PsdImage image = (PsdImage) Image.load(source)) {
 
             RleCompositeReader reader = new RleCompositeReader(image);
@@ -43,16 +44,15 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
             for (int y = image.getHeight() - 1; y >= 0; y--) {
                 reader.readRow(y, row);
                 for (int x = 0; x < image.getWidth(); x++) {
-                    int r = row[3 * x] & 0xFF;
-                    int g = row[3 * x + 1] & 0xFF;
-                    int b = row[3 * x + 2] & 0xFF;
-                    int[] pixel = new int[]{r, g, b};
-                    assertArrayEquals(new int[]{
-                                    CompositeFixtureTests.ExpectedPixels[y][x][0],
-                                    CompositeFixtureTests.ExpectedPixels[y][x][1],
-                                    CompositeFixtureTests.ExpectedPixels[y][x][2]},
-                            pixel,
-                            "Pixel (" + x + ", " + y + ")");
+                    byte[] actualPixel = new byte[]{ row[3 * x], row[3 * x + 1], row[3 * x + 2] };
+                    byte[] expectedPixel = new byte[] {
+                            CompositeFixtureTests.EXPECTED_PIXELS[y][x].r,
+                            CompositeFixtureTests.EXPECTED_PIXELS[y][x].g,
+                            CompositeFixtureTests.EXPECTED_PIXELS[y][x].b };
+
+                    final int finalX = x;
+                    final int finalY = y;
+                    assertArrayEquals(expectedPixel, actualPixel, () -> String.format("Pixel (%d, %d)", finalX, finalY));
                 }
             }
 
@@ -114,18 +114,20 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
 
         try (InputStream source = new ByteArrayInputStream(document);
              PsdImage image = (PsdImage) Image.load(source)) {
-            com.aspose.psd.imageoptions.PngOptions png = new PngOptions();
+            PngOptions png = new PngOptions();
             image.save(OutputStream.nullOutputStream(), png);
 
             byte[] row = new byte[expected.length];
             new RleCompositeReader(image).readRow(0, row);
             assertArrayEquals(expected, row);
+        } catch (PsdLoadException e) {
+            throw new RuntimeException(e);
         }
     }
 
 
     @Test
-    public void readRow_PsbLargeCount_PreservesHighBits() throws IOException {
+    public void readRow_PsbLargeCount_PreservesHighBits() throws IOException, PsdLoadException {
         byte[] data = new byte[65536 + 4];
         Arrays.fill(data, 0, 65534, (byte) 128);
         byte[] tail = {0, 11, 0, 22, 0, 33};
@@ -165,6 +167,8 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
                 Arrays.fill(expected, 3 * x, 3 * x + 3, (byte) (x % 128));
             }
             assertArrayEquals(expected, row);
+        } catch (PsdLoadException e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -178,9 +182,10 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
             assertThrows(IndexOutOfBoundsException.class, () -> reader.readRow(-1, row));
             assertThrows(IndexOutOfBoundsException.class, () -> reader.readRow(image.getHeight(), row));
             assertThrows(IllegalArgumentException.class, () -> reader.readRow(0, Arrays.copyOfRange(row, 1, row.length)));
-            assertTrue(Arrays.stream(row).allMatch(b -> b == 0));
+            assertArrayEquals(new byte[row.length], row);
         }
     }
+
 
     @ParameterizedTest
     @ValueSource(ints = {PsdHeader.PSD_VERSION, PsdHeader.PSB_VERSION})
@@ -191,7 +196,7 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
         }
     }
 
-    private static Stream<Arguments> invalidDocuments() {
+    private static Stream<Arguments> invalidDocuments() throws IOException {
         List<Arguments> args = new ArrayList<>();
         for (short version : new short[]{PsdHeader.PSD_VERSION, PsdHeader.PSB_VERSION}) {
             String format = version == PsdHeader.PSD_VERSION ? "PSD" : "PSB";
@@ -226,9 +231,9 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
 
     @ParameterizedTest
     @MethodSource("invalidDocuments")
-    public void save_InvalidRle_RejectsBeforeWriting(byte[] document) throws IOException {
+    public void save_InvalidRle_RejectsBeforeWriting(byte[] document) throws IOException, PsdLoadException {
         try (InputStream source = new ByteArrayInputStream(document);
-             Image image = Image.load(source)) {
+             PsdImage image = (PsdImage) Image.load(source)) {
 
             PngOptions png = new PngOptions();
             Path path = Path.of(_testDir, java.util.UUID.randomUUID().toString());
@@ -241,7 +246,7 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
             byte[] before = destination.toByteArray();
 
             assertThrows(InvalidDataException.class, () -> image.save(path.toString(), png));
-            assertThrows(InvalidDataException.class, () -> image.save(destination, png, new Rectangle(0, 0, 1, 1)));
+            assertThrows(InvalidDataException.class, () -> image.save(destination, png, new org.aspose.psd.Rectangle(0, 0, 1, 1)));
 
             assertArrayEquals(expected, Files.readAllBytes(path));
             assertArrayEquals(before, destination.toByteArray());
@@ -252,6 +257,7 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
             }
         }
     }
+
 
     private static byte[] buildDocument(short version, int width, int height, long[] counts, byte[] data) throws IOException {
         try (ByteArrayOutputStream stream = new ByteArrayOutputStream();

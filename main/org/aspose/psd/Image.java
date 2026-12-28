@@ -89,7 +89,7 @@ public abstract class Image implements AutoCloseable {
      * @param options         The export options.
      * @param boundsRectangle The area to export, or {@link Rectangle#EMPTY} for the whole image.
      */
-    public void save(String filePath, ImageOptionsBase options, Rectangle boundsRectangle) throws IOException, ImageSaveException {
+    public final void save(String filePath, ImageOptionsBase options, Rectangle boundsRectangle) throws IOException, ImageSaveException {
         Objects.requireNonNull(filePath, "filePath");
         Objects.requireNonNull(options, "options");
         if (filePath.isEmpty()) {

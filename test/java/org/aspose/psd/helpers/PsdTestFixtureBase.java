@@ -2,11 +2,13 @@ package org.aspose.psd.helpers;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.aspose.psd.*;
@@ -19,6 +21,20 @@ import org.aspose.psd.resources.IndexedColorPalette;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class PsdTestFixtureBase {
+
+    protected final String _testDir;
+
+    protected PsdTestFixtureBase() {
+        try {
+            Path dirPath = Paths.get(System.getProperty("java.io.tmpdir"), "AsposePsdTest_" + UUID.randomUUID());
+            Files.createDirectories(dirPath);
+            this._testDir = dirPath.toString();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to create test directory", e);
+        }
+    }
+
+    
     protected String getTestDataPath(String fileName) {
         String resourcesPath = Paths.get("test", "resources", fileName).toAbsolutePath().toString();
         if (Files.exists(Paths.get(resourcesPath))) {
