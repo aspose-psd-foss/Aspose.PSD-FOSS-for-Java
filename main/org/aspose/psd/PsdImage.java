@@ -316,10 +316,8 @@ public final class PsdImage extends Image {
     }
 
     /** Gets the parsed image resources for internal verification and tests. */
-    public List<PsdResourceInfo> getParsedResources() {
-        return Arrays.stream(document.getImageResourcesSection().getResources())
-                .map(UnknownResource::toPublicInfo)
-                .collect(Collectors.toList());
+    public UnknownResource[] getParsedResources() {
+        return document.getImageResourcesSection().getResources();
     }
 
     // ---------------------------------------------------------------------

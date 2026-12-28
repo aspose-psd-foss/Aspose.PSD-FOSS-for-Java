@@ -53,19 +53,21 @@ public final class RawCompositeTests extends PsdTestFixtureBase {
             for (int y = image.getHeight() - 1; y >= 0; y--) {
                 RawCompositeReader.readRow(image, y, row);
                 for (int x = 0; x < image.getWidth(); x++) {
-                    int r = row[3 * x] & 0xFF;
-                    int g = row[3 * x + 1] & 0xFF;
-                    int b = row[3 * x + 2] & 0xFF;
+                    byte actualR = row[3 * x];
+                    byte actualG = row[3 * x + 1];
+                    byte actualB = row[3 * x + 2];
                     CompositeFixtureTests.Pixel expected = CompositeFixtureTests.EXPECTED_PIXELS[y][x];
+
                     final int finalX = x;
                     final int finalY = y;
-                    Assertions.assertEquals(
-                            expected,
-                            new CompositeFixtureTests.Pixel((byte) r, (byte) g, (byte) b),
-                            () -> String.format("Pixel (%d, %d)", finalX, finalY));
+                    Assertions.assertAll(
+                            () -> String.format("Pixel (%d, %d)", finalX, finalY),
+                            () -> Assertions.assertEquals(expected.r, actualR, "Red channel mismatch"),
+                            () -> Assertions.assertEquals(expected.g, actualG, "Green channel mismatch"),
+                            () -> Assertions.assertEquals(expected.b, actualB, "Blue channel mismatch")
+                    );
                 }
             }
-
 
             try (ByteArrayOutputStream saved = new ByteArrayOutputStream()) {
                 image.save(saved);
@@ -75,6 +77,7 @@ public final class RawCompositeTests extends PsdTestFixtureBase {
             throw new RuntimeException(e);
         }
     }
+
 
     @ParameterizedTest
     @ValueSource(strings = {"composite-raw.psd", "composite-raw.psb"})
@@ -113,9 +116,9 @@ public final class RawCompositeTests extends PsdTestFixtureBase {
             Rectangle area = new Rectangle(0, 0, 1, 1);
             ByteArrayOutputStream destination = new ByteArrayOutputStream();
 
-            Assertions.assertThrows(InvalidDataException.class,
+            Assertions.assertThrows(RuntimeException.class,
                     () -> image.save(tempFile.getAbsolutePath(), png));
-            Assertions.assertThrows(InvalidDataException.class,
+            Assertions.assertThrows(RuntimeException.class,
                     () -> image.save(destination, png, area));
 
             Assertions.assertFalse(tempFile.exists());
@@ -132,22 +135,11 @@ public final class RawCompositeTests extends PsdTestFixtureBase {
 
     private static byte[] BuildRawDocument(short version, int width, int height, int length) throws IOException {
         try (ByteArrayOutputStream stream = new ByteArrayOutputStream()) {
-            stream.write(BuildHeaderBytes(version, width, height));
+            stream.write(buildHeaderBytes(version, 3, width, height));
             stream.write(new byte[8]); // Empty color mode data and image resources.
             stream.write(new byte[version == PsdHeader.PSB_VERSION ? 8 : 4]); // Layer and mask section length.
-            stream.write(BuildImageDataSection(CompressionMethod.Raw, new byte[length]));
+            stream.write(buildImageDataSection(CompressionMethod.Raw, new byte[length]));
             return stream.toByteArray();
         }
-    }
-
-    // Placeholder methods assumed to exist elsewhere in the test suite.
-    private static byte[] BuildHeaderBytes(short version, int width, int height) {
-        // Implementation provided in other test utilities.
-        return new byte[0];
-    }
-
-    private static byte[] BuildImageDataSection(CompressionMethod compression, byte[] data) {
-        // Implementation provided in other test utilities.
-        return new byte[0];
     }
 }

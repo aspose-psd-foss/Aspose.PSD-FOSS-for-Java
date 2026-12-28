@@ -3,7 +3,6 @@ package org.aspose.psd.png;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Arrays;
-import org.aspose.psd.png.PngChunkWriter;
 
 /**
  * Wraps each write from the compressor in an IDAT chunk without buffering the complete PNG.
@@ -30,7 +29,9 @@ final class PngIdatStream extends OutputStream {
      */
     @Override
     public void write(byte[] buffer, int offset, int count) throws IOException {
-        // Delegate to the overload that handles the full buffer slice.
+        if (count == 0) {
+            return;
+        }
         write(Arrays.copyOfRange(buffer, offset, offset + count));
     }
 
@@ -41,6 +42,9 @@ final class PngIdatStream extends OutputStream {
      */
     @Override
     public void write(byte[] buffer) throws IOException {
+        if (buffer.length == 0) {
+            return;
+        }
         PngChunkWriter.writeData(destination, buffer);
     }
 
@@ -53,12 +57,12 @@ final class PngIdatStream extends OutputStream {
     }
 
     /**
-     * Writing a single byte is delegated to the base implementation.
+     * Writes a single byte wrapped in an IDAT chunk.
      *
      * @param b the byte to write.
      */
     @Override
     public void write(int b) throws IOException {
-        destination.write(b);
+        write(new byte[]{(byte) b});
     }
 }

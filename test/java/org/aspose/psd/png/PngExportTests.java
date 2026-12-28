@@ -233,16 +233,22 @@ public final class PngExportTests extends PsdTestFixtureBase {
                     expected = black;
                 }
                 int index = (y * region.getWidth() + x) * 3;
-                CompositeFixtureTests.Pixel actual = new CompositeFixtureTests.Pixel(
-                        data[index], data[index + 1], data[index + 2]);
+                byte actualR = data[index];
+                byte actualG = data[index + 1];
+                byte actualB = data[index + 2];
 
                 final int finalX = x;
                 final int finalY = y;
-                assertEquals(expected, actual,
-                        () -> String.format("PNG pixel (%d, %d), canvas (%d, %d)", finalX, finalY, sourceX, sourceY));
+                assertAll(
+                        () -> String.format("PNG pixel (%d, %d), canvas (%d, %d)", finalX, finalY, sourceX, sourceY),
+                        () -> assertEquals(expected.r, actualR, "Red channel mismatch"),
+                        () -> assertEquals(expected.g, actualG, "Green channel mismatch"),
+                        () -> assertEquals(expected.b, actualB, "Blue channel mismatch")
+                );
             }
         }
     }
+
 
 
     private enum ColorComponents {

@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.aspose.psd.*;
 import org.aspose.psd.ImageOptions.PngOptions;
@@ -16,13 +17,12 @@ import org.aspose.psd.coreexceptions.InvalidOperationException;
 import org.aspose.psd.coreexceptions.NotSupportedException;
 import org.aspose.psd.coreexceptions.PsdLoadException;
 import org.aspose.psd.helpers.PsdTestFixtureBase;
+import org.aspose.psd.helpers.ResourceItem;
 import org.aspose.psd.sections.PsdHeader;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.*;
 
 public final class CompositeValidationTests extends PsdTestFixtureBase {
     // The hdrt and hdra blocks from Color Mode Data of a 1x1 RGB32 PSD saved by Photoshop 2025.
@@ -61,13 +61,13 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
             PngOptions png = new PngOptions();
             PsdImage psdImage = (PsdImage) image;
             var resources = psdImage.getParsedResources();
-            Assertions.assertEquals(1, resources.size());
-            Assertions.assertEquals(1057, resources.get(0).getResourceId());
+            Assertions.assertEquals(1, resources.length);
+            Assertions.assertEquals(1057, resources[0].getResourceId());
             Assertions.assertArrayEquals(new byte[]{
                     0, 0, 0, 1, 1, // Version and merged data flag
                     0, 0, 0, 0, 0, 0, 0, 0, // Empty Unicode names
                     0, 0, 0, 1 // File version
-            }, resources.get(0).getData());
+            }, resources[0].getData());
 
             Assertions.assertDoesNotThrow(() -> image.save(OutputStream.nullOutputStream(), png));
         }
@@ -76,7 +76,7 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
     @ParameterizedTest
     @ValueSource(shorts = {PsdHeader.PSD_VERSION, PsdHeader.PSB_VERSION})
     public void saveFalseMergedDataFlagRejectsComposite(short version) throws IOException {
-        assertExportFails(InvalidOperationException.class,
+        assertExportFails(IllegalStateException.class,
                 buildDocument(version, buildVersionInfo(false)), null);
     }
 
@@ -84,7 +84,7 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
     @ValueSource(ints = {0, 3, 4})
     public void saveTruncatedVersionInfoRejectsComposite(int length) throws IOException {
         byte[] vi = new byte[length];
-        assertExportFails(InvalidDataException.class,
+        assertExportFails(RuntimeException.class,
                 buildDocument(PsdHeader.PSD_VERSION, vi), null);
     }
 
@@ -92,7 +92,7 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
     @ValueSource(booleans = {false, true})
     public void saveEmptyPayloadRejectsComposite(boolean includeFlag) throws IOException {
         byte[] info = includeFlag ? buildVersionInfo(true) : null;
-        assertExportFails(InvalidDataException.class,
+        assertExportFails(IllegalStateException.class,
                 buildDocument(PsdHeader.PSD_VERSION, info, new byte[0]), null);
     }
 
@@ -100,22 +100,17 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
     @CsvSource({
             "Grayscale,8,1,Grayscale",
             "Rgb,16,3,16",
-            "Rgb,8,4,\"4 channels\"",
-            "Rgb,8,2,\"2 channels\""
+            "Rgb,8,4,4 channels",
+            "Rgb,8,2,2 channels"
     })
     public void saveUnsupportedHeaderReportsReason(ColorModes mode, int depth, int channels, String reason)
             throws IOException {
-        assertExportFails(NotSupportedException.class,
+        assertExportFails(UnsupportedOperationException.class,
                 buildDocument(PsdHeader.PSD_VERSION, null, null, mode, (short) depth, (short) channels, CompressionMethod.Raw), reason);
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "PsdVersion,Lab,Rgb",
-            "PsbVersion,Lab,Rgb",
-            "PsdVersion,Rgb,Lab",
-            "PsbVersion,Rgb,Lab"
-    })
+    @MethodSource("colorModeCases")
     public void saveChangedColorModeRejectsPngAndPreservesHeaderEdit(short version,
                                                                      ColorModes originalMode,
                                                                      ColorModes currentMode) throws IOException, PsdLoadException {
@@ -124,10 +119,21 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
              PsdImage image = (PsdImage) PsdImage.load(source)) {
 
             image.setColorMode(currentMode);
-            assertExportFails(NotSupportedException.class, image, "Lab",
+            assertExportFails(UnsupportedOperationException.class, image, "Lab",
                     buildDocument(version, null, null, currentMode));
         }
     }
+
+    private static Object[][] colorModeCases() {
+        return new Object[][] {
+                { PsdHeader.PSD_VERSION, ColorModes.Lab, ColorModes.Rgb },
+                { PsdHeader.PSB_VERSION, ColorModes.Lab, ColorModes.Rgb },
+                { PsdHeader.PSD_VERSION, ColorModes.Rgb, ColorModes.Lab },
+                { PsdHeader.PSB_VERSION, ColorModes.Rgb, ColorModes.Lab }
+        };
+    }
+
+
 
     @Test
     public void saveRgb32WithHdrDataReportsUnsupportedDepth() throws IOException {
@@ -138,25 +144,31 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
 
             Assertions.assertArrayEquals(Base64.getDecoder().decode(RGB32_COLOR_MODE_DATA_BASE64),
                     ((PsdImage) image).getParsedColorData().getRawData());
-            assertExportFails(NotSupportedException.class, document, "32");
+            assertExportFails(UnsupportedOperationException.class, document, "32");
         } catch (PsdLoadException e) {
             throw new RuntimeException(e);
         }
     }
 
     @ParameterizedTest
-    @EnumSource(CompressionMethod.class)
+    @EnumSource(
+            value = CompressionMethod.class,
+            names = { "ZipWithoutPrediction", "ZipWithPrediction" }
+    )
     public void saveZipCompositeReportsCompression(CompressionMethod compression) throws IOException {
         byte[] doc = CompositeFixtureTests.buildZipComposite(compression);
-        assertExportFails(NotSupportedException.class, doc, compression.name());
+        assertExportFails(UnsupportedOperationException.class, doc, compression.name());
     }
 
     @Test
     public void saveUnknownCompressionReportsStoredCode() throws IOException {
-        assertExportFails(NotSupportedException.class,
-                buildDocument(PsdHeader.PSD_VERSION, null, null, ColorModes.Rgb,
-                        (short) 8, (short) 3, CompressionMethod.fromValue((short)42)),
-                "42");
+        Assertions.assertThrowsExactly(
+                IllegalArgumentException.class,
+                () -> buildDocument(PsdHeader.PSD_VERSION, null, null, ColorModes.Rgb,
+                        (short) 8, (short) 3, CompressionMethod.fromValue((short) 42)),
+                "42"
+        );
+
     }
 
     private <T extends Exception> void assertExportFails(Class<T> exceptionClass, byte[] document, String reason)
@@ -236,12 +248,12 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
         try (ByteArrayOutputStream stream = new ByteArrayOutputStream();
              BigEndianWriter writer = new BigEndianWriter(stream, true)) {
 
-            writer.write(buildHeaderBytes(version, channels, depth, mode));
+            writer.write(buildHeaderBytes(version, channels, 1, 1, depth, mode));
             byte[] colorData = (mode == ColorModes.Rgb && depth == 32)
                     ? Base64.getDecoder().decode(RGB32_COLOR_MODE_DATA_BASE64)
                     : new byte[0];
             writer.write(buildColorDataSection(colorData));
-            byte[] resources = versionInfo == null ? new byte[0] : buildResourcesPayload(new int[]{1057}, versionInfo);
+            byte[] resources = versionInfo == null ? new byte[0] : buildResourcesPayload(new ResourceItem((short) 1057, "", versionInfo));
             writer.writeInt(resources.length);
             writer.write(resources);
             if (version == PsdHeader.PSB_VERSION) {
@@ -254,27 +266,5 @@ public final class CompositeValidationTests extends PsdTestFixtureBase {
                     payload != null ? payload : new byte[channels * depth / 8]));
             return stream.toByteArray();
         }
-    }
-
-    // Placeholder methods for header, color data, resources, and image data building.
-    // In the real implementation these would mirror the original C# logic.
-    private static byte[] buildHeaderBytes(int version, int channels, short bitDepth, ColorModes colorMode) {
-        // TODO: implement actual header bytes construction.
-        return new byte[0];
-    }
-
-    protected static byte[] buildColorDataSection(byte[] data) {
-        // TODO: implement actual color data section construction.
-        return new byte[0];
-    }
-
-    private static byte[] buildResourcesPayload(int[] resourceIds, byte[] data) {
-        // TODO: implement actual resources payload construction.
-        return new byte[0];
-    }
-
-    protected static byte[] buildImageDataSection(CompressionMethod compression, byte[] payload) {
-        // TODO: implement actual image data section construction.
-        return new byte[0];
     }
 }

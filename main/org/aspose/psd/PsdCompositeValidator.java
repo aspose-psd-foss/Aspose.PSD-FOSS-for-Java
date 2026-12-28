@@ -24,7 +24,7 @@ public final class PsdCompositeValidator {
      * @return The validated RLE reader for reuse during export, or null for Raw data.
      */
     public static RleCompositeReader validate(PsdImage image) throws IOException {
-        for (PsdResourceInfo resource : image.getParsedResources()) {
+        for (UnknownResource resource : image.getParsedResources()) {
             if (resource.getResourceId() != VERSION_INFO_RESOURCE_ID) {
                 continue;
             }

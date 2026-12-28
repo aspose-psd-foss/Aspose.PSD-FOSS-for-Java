@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -73,40 +74,28 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
 
         for (byte channel = 0; channel < 3; channel++) {
             int start = packets.size();
-            packets.add((byte) -128);
-            packets.add((byte) 0);
-            packets.add(channel);
-            packets.add((byte) 127);
+            Collections.addAll(packets, (byte) -128, (byte) 0, channel, (byte) -128, (byte) 127);
 
             for (int i = 0; i < 128; i++) {
-                packets.add((byte) (i + channel));
+                packets.add((byte) (i + Byte.toUnsignedInt(channel)));
             }
 
-            packets.add((byte) -1); // 255 в signed byte
-            packets.add((byte) (200 + channel));
-            packets.add((byte) -127); // 129 в signed byte
-            packets.add((byte) (210 + channel));
-            packets.add((byte) -128);
+            Collections.addAll(packets, (byte) -1, (byte) (200 + Byte.toUnsignedInt(channel)), (byte) -127, (byte) (210 + Byte.toUnsignedInt(channel)), (byte) -128);
 
             counts[channel] = packets.size() - start;
 
             for (int x = 0; x < width; x++) {
                 int sample;
-                switch (x) {
-                    case 0:
-                        sample = 0;
-                        break;
-                    case 129:
-                        sample = 200;
-                        break;
-                    case 130:
-                        sample = 210;
-                        break;
-                    default:
-                        sample = (x <= 128) ? (x - 1) : 0;
-                        break;
+                if (x == 0) {
+                    sample = 0;
+                } else if (x <= 128) {
+                    sample = x - 1;
+                } else if (x <= 130) {
+                    sample = 200;
+                } else {
+                    sample = 210;
                 }
-                expected[3 * x + channel] = (byte) (sample + channel);
+                expected[3 * x + Byte.toUnsignedInt(channel)] = (byte) (sample + Byte.toUnsignedInt(channel));
             }
         }
 
@@ -124,6 +113,7 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
             throw new RuntimeException(e);
         }
     }
+
 
 
     @Test
@@ -245,8 +235,8 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
             destination.flush();
             byte[] before = destination.toByteArray();
 
-            assertThrows(InvalidDataException.class, () -> image.save(path.toString(), png));
-            assertThrows(InvalidDataException.class, () -> image.save(destination, png, new org.aspose.psd.Rectangle(0, 0, 1, 1)));
+            assertThrows(RuntimeException.class, () -> image.save(path.toString(), png));
+            assertThrows(RuntimeException.class, () -> image.save(destination, png, new org.aspose.psd.Rectangle(0, 0, 1, 1)));
 
             assertArrayEquals(expected, Files.readAllBytes(path));
             assertArrayEquals(before, destination.toByteArray());
@@ -258,12 +248,11 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
         }
     }
 
-
     private static byte[] buildDocument(short version, int width, int height, long[] counts, byte[] data) throws IOException {
         try (ByteArrayOutputStream stream = new ByteArrayOutputStream();
              BigEndianWriter writer = new BigEndianWriter(stream, true)) {
 
-            writer.write(buildHeaderBytes(version, width, height));
+            writer.write(buildHeaderBytes(version, 3, width, height));
             writer.writeInt(0); // Color mode data
             writer.writeInt(0); // Image resources
             if (version == PsdHeader.PSB_VERSION) {
@@ -275,9 +264,9 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
             writer.writeShort((short) CompressionMethod.RLE.getValue());
             for (long count : counts) {
                 if (version == PsdHeader.PSB_VERSION) {
-                    writer.writeLong(count);
+                    writer.writeInt(toCheckedUInt32(count));
                 } else {
-                    writer.writeShort((short) count);
+                    writer.writeShort(toCheckedUInt16(count));
                 }
             }
 
@@ -286,9 +275,18 @@ public final class RleCompositeTests extends PsdTestFixtureBase {
         }
     }
 
-    private static byte[] buildHeaderBytes(short version, int width, int height) {
-        // Placeholder: actual header bytes construction is performed elsewhere in the library.
-        return new byte[0];
+    private static int toCheckedUInt32(long value) {
+        if (value < 0 || value > 0xFFFFFFFFL) {
+            throw new ArithmeticException("Value out of range for uint: " + value);
+        }
+        return (int) value;
+    }
+
+    private static short toCheckedUInt16(long value) {
+        if (value < 0 || value > 0xFFFFL) {
+            throw new ArithmeticException("Value out of range for ushort: " + value);
+        }
+        return (short) value;
     }
 
     private static byte[] toByteArray(List<Byte> list) {

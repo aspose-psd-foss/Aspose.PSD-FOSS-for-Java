@@ -24,9 +24,9 @@ import static org.junit.jupiter.api.Assertions.*;
 public final class CompositeFixtureTests extends PsdTestFixtureBase {
 
     public static final class Pixel {
-        final byte r;
-        final byte g;
-        final byte b;
+        public final byte r;
+        public final byte g;
+        public final byte b;
 
         public Pixel(byte r, byte g, byte b) {
             this.r = r;

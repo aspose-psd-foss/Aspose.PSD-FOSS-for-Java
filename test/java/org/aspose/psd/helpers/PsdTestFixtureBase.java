@@ -3,6 +3,7 @@ package org.aspose.psd.helpers;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -205,6 +206,44 @@ public class PsdTestFixtureBase {
                 block
         );
         return buildResourcesPayload(blocks);
+    }
+
+    protected static byte[] buildResourcesPayload(ResourceItem... resources) {
+        ByteArrayOutputStream stream = new ByteArrayOutputStream();
+
+        for (ResourceItem resource : resources) {
+            byte[] signature = "8BIM".getBytes(StandardCharsets.US_ASCII);
+            stream.write(signature, 0, signature.length);
+            writeInt16(stream, resource.resourceId);
+
+            byte[] nameBytes = resource.name.getBytes(StandardCharsets.US_ASCII);
+            stream.write(nameBytes.length & 0xFF);
+            stream.write(nameBytes, 0, nameBytes.length);
+            if ((nameBytes.length + 1) % 2 != 0) {
+                stream.write(0);
+            }
+
+            byte[] data = resource.data;
+            writeInt32(stream, data.length);
+            stream.write(data, 0, data.length);
+            if (data.length % 2 == 1) {
+                stream.write(0);
+            }
+        }
+
+        return stream.toByteArray();
+    }
+
+    private static void writeInt16(ByteArrayOutputStream stream, short value) {
+        stream.write((value >> 8) & 0xFF);
+        stream.write(value & 0xFF);
+    }
+
+    private static void writeInt32(ByteArrayOutputStream stream, int value) {
+        stream.write((value >> 24) & 0xFF);
+        stream.write((value >> 16) & 0xFF);
+        stream.write((value >> 8) & 0xFF);
+        stream.write(value & 0xFF);
     }
 
     protected static byte[] buildResourcesPayload(java.util.List<TestResourceBlock> resources) {
