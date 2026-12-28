@@ -1,10 +1,9 @@
-package samples.basic;
+package java.samples.basic;
 
 import org.aspose.psd.Image;
 import org.aspose.psd.PsdImage;
-import org.aspose.psd.layers.Layer;
-import samples.common.SamplePathHelper;
-import samples.common.SampleOutputHelper;
+
+import java.samples.common.SamplePathHelper;
 
 /**
  * Demonstrates loading a PSD/PSB file and printing document‑level metadata.

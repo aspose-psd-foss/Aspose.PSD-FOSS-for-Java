@@ -1,5 +1,7 @@
 package org.aspose.psd.resources;
 
+import org.aspose.psd.resources.PsdResourceKind;
+
 /**
  * Provides a read-only summary of one parsed PSD image resource block.
  */
@@ -14,14 +16,20 @@ public final class PsdResourceInfo {
     /**
      * Initializes a new instance of the {@code PsdResourceInfo} class.
      *
-     * @param resourceId               The PSD resource identifier.
-     * @param name                     The decoded Pascal resource name.
-     * @param kind                     The semantic classification exposed for the resource.
-     * @param dataLength               The raw payload length in bytes.
-     * @param globalAngle              The parsed global angle, when available.
-     * @param isIccProfileUntagged    The parsed untagged-profile flag, when available.
+     * @param resourceId           The PSD resource identifier.
+     * @param name                 The decoded Pascal resource name.
+     * @param kind                 The semantic classification exposed for the resource.
+     * @param dataLength           The raw payload length in bytes.
+     * @param globalAngle          The parsed global angle, when available.
+     * @param isIccProfileUntagged The parsed untagged-profile flag, when available.
      */
-    public PsdResourceInfo(short resourceId, String name, PsdResourceKind kind, int dataLength, Integer globalAngle, Boolean isIccProfileUntagged) {
+    public PsdResourceInfo(
+            short resourceId,
+            String name,
+            PsdResourceKind kind,
+            int dataLength,
+            Integer globalAngle,
+            Boolean isIccProfileUntagged) {
         this.resourceId = resourceId;
         this.name = name;
         this.kind = kind;
@@ -84,12 +92,5 @@ public final class PsdResourceInfo {
      */
     public Boolean getIsIccProfileUntagged() {
         return isIccProfileUntagged;
-    }
-
-    /**
-     * Initializes a new instance with minimal data for unknown resources.
-     */
-    public PsdResourceInfo(int resourceId, String name, byte[] data) {
-        this((short) resourceId, name, PsdResourceKind.Unknown, data != null ? data.length : 0, null, null);
     }
 }

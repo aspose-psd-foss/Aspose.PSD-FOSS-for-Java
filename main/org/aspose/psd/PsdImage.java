@@ -3,19 +3,23 @@ package org.aspose.psd;
 import java.io.*;
 import java.nio.file.*;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.stream.*;
 
+import org.aspose.psd.ImageOptions.PngOptions;
 import org.aspose.psd.coreexceptions.PsdLoadException;
 import org.aspose.psd.layers.GlobalLayerMaskInfo;
 import org.aspose.psd.layers.Layer;
 import org.aspose.psd.layers.LayerResource;
 import org.aspose.psd.loaders.PsdImageLoader;
+import org.aspose.psd.png.PngCompositeWriter;
 import org.aspose.psd.resources.IndexedColorPaletteInfo;
 import org.aspose.psd.resources.PreservedResourceBlock;
 import org.aspose.psd.resources.PsdResourceInfo;
 import org.aspose.psd.resources.UnknownResource;
 import org.aspose.psd.sections.ColorData;
 import org.aspose.psd.sections.ImageDataKind;
+import org.aspose.psd.sections.ImageDataStructure;
 import org.aspose.psd.sections.PsdColorDataInfo;
 import org.aspose.psd.sections.PsdHeader;
 import org.aspose.psd.sections.PsdImageDataInfo;
@@ -67,7 +71,7 @@ public final class PsdImage extends Image {
     }
 
     /** Gets the document channel count from the PSD header. */
-    int getChannels() {
+    public int getChannels() {
         return document.getHeader() != null ? document.getHeader().getChannels() : 0;
     }
 
@@ -100,7 +104,7 @@ public final class PsdImage extends Image {
     }
 
     /** Gets the parsed PSD/PSB header object. */
-    PsdHeader getHeader() {
+    public PsdHeader getHeader() {
         if (document.getHeader() == null) {
             throw new IllegalStateException("PSD/PSB header is not loaded.");
         }
@@ -108,12 +112,12 @@ public final class PsdImage extends Image {
     }
 
     /** Indicates whether the loaded document uses the PSB large-document container. */
-    boolean isLargeDocument() {
+    public boolean isLargeDocument() {
         return document.getHeader() != null && document.getHeader().isLargeDocument();
     }
 
     /** Equivalent to {@link #isLargeDocument()}. */
-    boolean isPsb() {
+    public boolean isPsb() {
         return isLargeDocument();
     }
 
@@ -154,7 +158,7 @@ public final class PsdImage extends Image {
     }
 
     /** Gets the number of parsed layers in the document. */
-    int getLayerCount() {
+    public int getLayerCount() {
         return document.getLayerAndMaskSection().getLayers().length;
     }
 
@@ -168,12 +172,12 @@ public final class PsdImage extends Image {
     // ---------------------------------------------------------------------
 
     /** Indicates whether the document contains any parsed image resources. */
-    boolean hasImageResources() {
+    public boolean hasImageResources() {
         return document.getImageResourcesSection().hasResources();
     }
 
     /** Gets the number of parsed image resource blocks. */
-    int getResourceCount() {
+    public int getResourceCount() {
         return document.getImageResourcesSection().getResources().length;
     }
 
@@ -223,7 +227,7 @@ public final class PsdImage extends Image {
     }
 
     /** Gets a read-only summary of the parsed image resource blocks. */
-    List<PsdResourceInfo> getResources() {
+    public List<PsdResourceInfo> getResources() {
         return Arrays.stream(document.getImageResourcesSection().getResources())
                 .map(UnknownResource::toPublicInfo)
                 .collect(Collectors.toList());
@@ -234,23 +238,33 @@ public final class PsdImage extends Image {
     // ---------------------------------------------------------------------
 
     /** Indicates whether the document contains Color Mode Data bytes. */
-    boolean hasColorModeData() {
+    public boolean hasColorModeData() {
         return document.getColorData().getRawData().length > 0;
     }
 
     /** Gets a read-only summary of the parsed Color Mode Data section. */
-    PsdColorDataInfo getColorDataInfo() {
+    public PsdColorDataInfo getColorDataInfo() {
         return document.getColorData().toPublicInfo();
     }
 
     /** Gets the parsed indexed palette summary, when present. */
-    IndexedColorPaletteInfo getIndexedPalette() {
+    public IndexedColorPaletteInfo getIndexedPalette() {
         return getColorDataInfo().getIndexedPalette();
     }
 
     /** Indicates whether the document contains merged image data payload bytes. */
-    boolean hasMergedImageData() {
+    public boolean hasMergedImageData() {
         return document.getImageData().getRawData().length > 0;
+    }
+
+    /** Gets the stored composite bytes following the compression field without copying them. */
+    public byte[] getCompositeData() {
+        return document.getImageData().getRawData();
+    }
+
+    /** Gets the parsed composite layout without copying the RLE row table. */
+    ImageDataStructure getCompositeStructure() {
+        return document.getImageData().getStructure();
     }
 
     /** Gets the compression method used by the merged image data section. */
@@ -259,17 +273,17 @@ public final class PsdImage extends Image {
     }
 
     /** Gets a read-only summary of the parsed merged image data structure. */
-    PsdImageDataInfo getImageDataInfo() {
+    public PsdImageDataInfo getImageDataInfo() {
         return document.getImageData().toPublicInfo();
     }
 
     /** Gets the structural kind of the merged image data payload. */
-    ImageDataKind getImageDataKind() {
+    public ImageDataKind getImageDataKind() {
         return document.getImageData().getStructure().getKind();
     }
 
     /** Indicates whether ZIP prediction is used by the merged image data payload. */
-    boolean usesPrediction() {
+    public boolean usesPrediction() {
         return document.getImageData().getStructure().usesPrediction();
     }
 
@@ -287,22 +301,22 @@ public final class PsdImage extends Image {
     }
 
     /** Indicates whether an embedded ICC profile resource is present. */
-    boolean hasIccProfile() {
+    public boolean hasIccProfile() {
         return false;
     }
 
     /** Gets the parsed untagged ICC profile flag, when present. */
-    Boolean isIccProfileUntagged() {
+    public Boolean isIccProfileUntagged() {
         return null;
     }
 
     /** Gets the parsed color mode data details for internal verification and tests. */
-    ColorData getParsedColorData() {
+    public ColorData getParsedColorData() {
         return document.getColorData();
     }
 
     /** Gets the parsed image resources for internal verification and tests. */
-    UnknownResource[] getParsedResources() {
+    public UnknownResource[] getParsedResources() {
         return document.getImageResourcesSection().getResources();
     }
 
@@ -375,8 +389,29 @@ public final class PsdImage extends Image {
     }
 
     // ---------------------------------------------------------------------
-    // Saving
+    // Exporting & Saving
     // ---------------------------------------------------------------------
+
+    /**
+     * Validates the entire saved composite and prepares the requested area for PNG export
+     * without rendering the layers. Writing begins when the caller invokes the returned action.
+     */
+    @Override
+    protected StreamWriter prepareExport(ImageOptionsBase options, Rectangle boundsRectangle) {
+        if (disposed) {
+            throw new IllegalStateException("PsdImage is disposed");
+        }
+        if (options instanceof PngOptions) {
+            Rectangle area = boundsRectangle.isEmpty() ? getBounds() : boundsRectangle;
+            try {
+                return new PngCompositeWriter(this, area)::write;
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+
+        return super.prepareExport(options, boundsRectangle);
+    }
 
     /** Saves the image to a file path. */
     @Override

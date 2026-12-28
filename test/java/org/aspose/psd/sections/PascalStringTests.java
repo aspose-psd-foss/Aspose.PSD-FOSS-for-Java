@@ -1,4 +1,4 @@
-package org.aspose.psd;
+package org.aspose.psd.sections;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -6,6 +6,7 @@ import java.io.InputStream;
 
 import org.aspose.psd.BigEndianReader;
 import org.aspose.psd.coreexceptions.PsdLoadException;
+import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 

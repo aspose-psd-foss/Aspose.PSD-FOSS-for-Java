@@ -1,4 +1,4 @@
-package samples.common;
+package java.samples.common;
 
 import java.awt.Desktop;
 import java.io.File;

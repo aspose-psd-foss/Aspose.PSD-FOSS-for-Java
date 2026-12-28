@@ -1,5 +1,9 @@
-package org.aspose.psd;
+package org.aspose.psd.documents;
 
+import org.aspose.psd.ColorModes;
+import org.aspose.psd.CompressionMethod;
+import org.aspose.psd.PsdImage;
+import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.layers.BlendMode;
 import org.aspose.psd.sections.PsdHeader;
 import org.junit.jupiter.api.Test;

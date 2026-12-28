@@ -1,6 +1,8 @@
-package org.aspose.psd;
+package org.aspose.psd.sections;
 
+import org.aspose.psd.*;
 import org.aspose.psd.coreexceptions.PsdLoadException;
+import org.aspose.psd.helpers.PsdTestFixtureBase;
 import org.aspose.psd.layers.BlendMode;
 import org.aspose.psd.layers.Layer;
 import org.junit.jupiter.api.Test;

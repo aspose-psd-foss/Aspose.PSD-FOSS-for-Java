@@ -1,4 +1,4 @@
-package org.aspose.psd;
+package org.aspose.psd.helpers;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -8,7 +8,7 @@ import java.util.Objects;
 /**
  * Wraps a readable in-memory stream and intentionally disables seeking.
  */
-final class NonSeekableReadStream extends InputStream {
+public final class NonSeekableReadStream extends InputStream {
 
     /** Stores the wrapped in-memory stream that provides the readable payload. */
     private final ByteArrayInputStream innerStream;
