@@ -38,6 +38,7 @@ public final class PsdHeader {
     private int channels;
     private int bitDepth;
     private ColorModes colorMode;
+    private ColorModes originalColorMode;
     private PsdVersion formatVersion;
 
     private PsdHeader() {
@@ -89,7 +90,7 @@ public final class PsdHeader {
      * Returns the original color mode stored in the PSD header.
      */
     public ColorModes getOriginalColorMode() {
-        return this.colorMode;
+        return originalColorMode;
     }
 
     /**
@@ -139,35 +140,40 @@ public final class PsdHeader {
         int height = reader.readInt32();
         int width = reader.readInt32();
         int bitDepth = reader.readUInt16();
+        int rawColorMode = reader.readUInt16();
 
+        ColorModes colorMode;
         try {
-            ColorModes colorMode = ColorModes.fromValue((short) reader.readUInt16());
-            validateHeaderFields(version, channels, height, width, bitDepth, colorMode);
-
-            PsdHeader header = new PsdHeader();
-            header.width = width;
-            header.height = height;
-            header.channels = channels;
-            header.bitDepth = bitDepth;
-            header.colorMode = colorMode;
-            header.formatVersion = version;
-            return header;
+            colorMode = ColorModes.fromValue((short) rawColorMode);
         } catch (IllegalArgumentException ex) {
-            throw new PsdLoadException(ex.toString());
+            throw new PsdLoadException(
+                    "PSD header color mode " + rawColorMode
+                            + " is not recognized by this implementation.");
         }
 
+        validateHeaderFields(version, channels, height, width, bitDepth, colorMode, rawColorMode);
 
+        PsdHeader header = new PsdHeader();
+        header.width = width;
+        header.height = height;
+        header.channels = channels;
+        header.bitDepth = bitDepth;
+        header.colorMode = colorMode;
+        header.originalColorMode = colorMode;
+        header.formatVersion = version;
+        return header;
     }
 
     /**
      * Validates PSD/PSB header invariants before exposing the parsed document state.
      *
-     * @param version   The parsed PSD container version.
-     * @param channels  The declared channel count.
-     * @param height    The declared document height.
-     * @param width     The declared document width.
-     * @param bitDepth  The declared bits per channel.
-     * @param colorMode The declared PSD color mode.
+     * @param version      The parsed PSD container version.
+     * @param channels     The declared channel count.
+     * @param height       The declared document height.
+     * @param width        The declared document width.
+     * @param bitDepth     The declared bits per channel.
+     * @param colorMode    The declared PSD color mode.
+     * @param rawColorMode The raw unsigned color mode value read from the header.
      * @throws PsdLoadException Thrown when a header field is outside the supported PSD/PSB range.
      */
     private static void validateHeaderFields(
@@ -176,7 +182,8 @@ public final class PsdHeader {
             int height,
             int width,
             int bitDepth,
-            ColorModes colorMode) throws PsdLoadException {
+            ColorModes colorMode,
+            int rawColorMode) throws PsdLoadException {
 
         if (channels < 1 || channels > 56) {
             throw new PsdLoadException(
@@ -207,7 +214,7 @@ public final class PsdHeader {
 
         if (colorMode == null) {
             throw new PsdLoadException(
-                    "PSD header color mode " + colorMode
+                    "PSD header color mode " + rawColorMode
                             + " is not recognized by this implementation.");
         }
     }
@@ -246,5 +253,6 @@ public final class PsdHeader {
             throw new IllegalArgumentException(
                     "Supported PSD versions are 1 (PSD) and 2 (PSB). Got: " + version);
         }
-        this.formatVersion = PsdVersion.fromValue(version);}
+        this.formatVersion = PsdVersion.fromValue(version);
+    }
 }

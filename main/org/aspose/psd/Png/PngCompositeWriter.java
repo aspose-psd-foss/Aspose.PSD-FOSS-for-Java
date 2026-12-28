@@ -1,9 +1,9 @@
 package org.aspose.psd.png;
 
-import org.aspose.psd.*;
-
 import java.io.IOException;
 import java.io.OutputStream;
+
+import org.aspose.psd.*;
 
 /**
  * Exports a rectangular area of the saved RGB8 composite without rendering layers.
