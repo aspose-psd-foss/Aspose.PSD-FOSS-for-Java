@@ -484,6 +484,11 @@ jobs:
               --repo "${{ github.repository }}" --clobber && break
             echo "gh release upload attempt $i failed, retrying..."; sleep 5
           done
+          gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq ".assets[].name" \
+            | grep -qx "maven-central-published.marker" || {
+            echo "::error::maven-central-published.marker was not found on $TAG after 3 upload attempts -- a re-run of this workflow will not be recognized as already published."
+            exit 1
+          }
 
       # A convenience copy of the build that was just deployed: it is taken from the same target/ directory, so the
       # signatures are the ones Central received (every Maven run signs afresh, so an earlier build's .asc files
@@ -539,7 +544,7 @@ jobs:
 
       - name: Open or update incident issue on stuck publish
         if: failure() && steps.verify.outcome == 'failure'
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
         with:
           script: |
             const version = '${{ needs.guard.outputs.version }}';
